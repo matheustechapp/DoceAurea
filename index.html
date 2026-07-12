@@ -314,6 +314,20 @@ td.center{text-align:center;}
 }
 .month-bar .hint{font-size:12px; color:#B49A78;}
 
+.edit-input{
+  font-family:'Sora',sans-serif;
+  font-size:13px;
+  padding:6px 8px;
+  border:1px solid var(--gold);
+  border-radius:7px;
+  width:100%;
+  min-width:70px;
+  background:#fff;
+  color:var(--ink);
+}
+.edit-actions{display:flex; gap:6px; justify-content:center;}
+button.btn.small{padding:6px 12px; font-size:12.5px;}
+
 @media (max-width:900px){
   .app.visible{flex-direction:column;}
   .sidebar{width:100%; flex-direction:row; overflow-x:auto; align-items:center;}
@@ -338,8 +352,9 @@ td.center{text-align:center;}
       <button data-view="saidas"><span class="tag">04</span> Saídas</button>
       <button data-view="parcelas"><span class="tag">05</span> Parcelas mensais</button>
       <button data-view="custos"><span class="tag">06</span> Custo dos produtos</button>
-      <button data-view="precos"><span class="tag">07</span> Preço com margem</button>
-      <button data-view="minima"><span class="tag">08</span> Margem mínima</button>
+      <button data-view="clientes"><span class="tag">07</span> Clientes</button>
+      <button data-view="precos"><span class="tag">08</span> Preço com margem</button>
+      <button data-view="minima"><span class="tag">09</span> Margem mínima</button>
     </div>
     <div class="sidebar-footer">Doce Áurea · dados salvos no Supabase</div>
   </div>
@@ -393,7 +408,7 @@ td.center{text-align:center;}
     <!-- ENTRADAS -->
     <div class="view" id="view-entradas">
       <h1>O que entrou</h1>
-      <p class="subtitle">Registre vendas (vinculadas a um produto) e demais receitas.</p>
+      <p class="subtitle">Registre vendas (vinculadas a um produto e, se quiser, a um cliente) e demais receitas.</p>
       <div class="panel">
         <div class="form-row">
           <div class="field"><label>Data</label><input type="date" id="entradaData"></div>
@@ -405,12 +420,19 @@ td.center{text-align:center;}
           <div class="field"><label>Quantidade</label><input type="number" id="entradaQtd" placeholder="1" oninput="recalcEntradaValor()"></div>
         </div>
         <div class="form-row">
+          <div class="field grow"><label>Cliente (opcional)</label>
+            <select id="entradaCliente">
+              <option value="">— Sem cliente vinculado —</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
           <div class="field grow"><label>Descrição</label><input type="text" id="entradaDesc" placeholder="Ex: Venda de brigadeiros - encomenda"></div>
           <div class="field"><label>Valor total (R$)</label><input type="number" step="0.01" id="entradaValor" placeholder="0,00"></div>
           <button class="btn gold" onclick="addEntrada()">Adicionar</button>
         </div>
         <table>
-          <thead><tr><th>Data</th><th>Descrição</th><th style="text-align:center">Qtd.</th><th style="text-align:right">Valor</th><th></th></tr></thead>
+          <thead><tr><th>Data</th><th>Descrição</th><th style="text-align:center">Qtd.</th><th>Cliente</th><th style="text-align:right">Valor</th><th></th></tr></thead>
           <tbody id="tabelaEntradas"></tbody>
         </table>
         <div class="empty" id="entradasEmpty">Nenhuma entrada registrada ainda.</div>
@@ -494,6 +516,25 @@ td.center{text-align:center;}
       </div>
     </div>
 
+    <!-- CLIENTES -->
+    <div class="view" id="view-clientes">
+      <h1>Clientes</h1>
+      <p class="subtitle">Cadastro simples — o suficiente para saber quem compra e o que cada um mais consome.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field grow"><label>Nome</label><input type="text" id="clienteNome" placeholder="Ex: Ana Paula"></div>
+          <div class="field"><label>Telefone / WhatsApp</label><input type="text" id="clienteTelefone" placeholder="(85) 9xxxx-xxxx"></div>
+          <div class="field grow"><label>Observação (opcional)</label><input type="text" id="clienteObs" placeholder="Ex: prefere entrega, alergia a nozes..."></div>
+          <button class="btn gold" onclick="addCliente()">Adicionar</button>
+        </div>
+        <table>
+          <thead><tr><th>Nome</th><th>Telefone</th><th>Observação</th><th>Produto mais consumido</th><th></th></tr></thead>
+          <tbody id="tabelaClientes"></tbody>
+        </table>
+        <div class="empty" id="clientesEmpty">Nenhum cliente cadastrado.</div>
+      </div>
+    </div>
+
     <!-- PRECOS COM MARGEM -->
     <div class="view" id="view-precos">
       <h1>Preço com margem</h1>
@@ -551,7 +592,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-let DATA = { entradas: [], saidas: [], parcelas: [], custos: [] };
+let DATA = { entradas: [], saidas: [], parcelas: [], custos: [], clientes: [] };
 let minimaGastosEditadoManualmente = false;
 let selectedMonth = new Date().toISOString().slice(0,7); // 'YYYY-MM'
 
@@ -559,16 +600,18 @@ loadAll();
 
 /* ===================== CARREGAR / SALVAR ===================== */
 async function loadAll(){
-  const [e, s, p, c] = await Promise.all([
+  const [e, s, p, c, cl] = await Promise.all([
     sb.from('entradas').select('*').order('data', {ascending:false}),
     sb.from('saidas').select('*').order('data', {ascending:false}),
     sb.from('parcelas').select('*').order('created_at', {ascending:true}),
     sb.from('custos').select('*').order('created_at', {ascending:true}),
+    sb.from('clientes').select('*').order('nome', {ascending:true}),
   ]);
-  DATA.entradas = (e.data||[]).map(x=>({id:x.id, data:x.data, desc:x.descricao, valor:Number(x.valor), produtoId:x.produto_id||null, qtd:x.quantidade||null}));
+  DATA.entradas = (e.data||[]).map(x=>({id:x.id, data:x.data, desc:x.descricao, valor:Number(x.valor), produtoId:x.produto_id||null, qtd:x.quantidade||null, clienteId:x.cliente_id||null}));
   DATA.saidas = (s.data||[]).map(x=>({id:x.id, data:x.data, categoria:x.categoria, desc:x.descricao, valor:Number(x.valor)}));
   DATA.parcelas = (p.data||[]).map(x=>({id:x.id, desc:x.descricao, valor:Number(x.valor), qtd:x.qtd, inicio:(x.data_inicio||'').slice(0,7)}));
   DATA.custos = (c.data||[]).map(x=>({id:x.id, nome:x.nome, valor:Number(x.valor), margem:Number(x.margem)}));
+  DATA.clientes = (cl.data||[]).map(x=>({id:x.id, nome:x.nome, telefone:x.telefone||'', obs:x.observacao||''}));
   renderMesGlobal();
   renderAll();
 }
@@ -642,6 +685,13 @@ function renderEntradaProdutoSelect(){
     DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
   if(atual) sel.value = atual;
 }
+function renderEntradaClienteSelect(){
+  const sel = document.getElementById('entradaCliente');
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">— Sem cliente vinculado —</option>' +
+    DATA.clientes.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  if(atual) sel.value = atual;
+}
 function precoComMargem(produto){
   const margem = produto.margem||0;
   return produto.valor / (1 - margem/100);
@@ -667,28 +717,134 @@ async function addEntrada(){
   const descricao = document.getElementById('entradaDesc').value.trim();
   const valor = parseFloat(document.getElementById('entradaValor').value);
   const produtoId = document.getElementById('entradaProduto').value || null;
+  const clienteId = document.getElementById('entradaCliente').value || null;
   const qtd = parseInt(document.getElementById('entradaQtd').value) || null;
   if(!descricao || isNaN(valor)) return;
-  const { error } = await sb.from('entradas').insert({ data, descricao, valor, produto_id: produtoId, quantidade: qtd });
+  const { error } = await sb.from('entradas').insert({ data, descricao, valor, produto_id: produtoId, quantidade: qtd, cliente_id: clienteId });
   if(error){ alert('Erro ao salvar: '+error.message); return; }
   document.getElementById('entradaDesc').value='';
   document.getElementById('entradaValor').value='';
   document.getElementById('entradaQtd').value='';
   document.getElementById('entradaProduto').value='';
+  document.getElementById('entradaCliente').value='';
   await loadAll();
 }
 async function delEntrada(id){
   await sb.from('entradas').delete().eq('id', id);
   await loadAll();
 }
+let editEntradaId = null;
 function entradasDoMes(){ return DATA.entradas.filter(e=> e.data.slice(0,7)===selectedMonth); }
+function nomeCliente(id){ const c = DATA.clientes.find(c=>c.id===id); return c? c.nome : '—'; }
 function renderEntradas(){
   const tbody = document.getElementById('tabelaEntradas');
   const list = entradasDoMes();
-  tbody.innerHTML = list.map(e=>`<tr>
-    <td>${fmtDate(e.data)}</td><td>${escapeHtml(e.desc)}</td><td class="center">${e.qtd||'—'}</td><td class="num">${fmt(e.valor)}</td>
-    <td class="center"><button class="btn ghost" onclick="delEntrada('${e.id}')">Excluir</button></td></tr>`).join('');
+  const optsCliente = '<option value="">— Sem cliente —</option>' + DATA.clientes.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  tbody.innerHTML = list.map(e=>{
+    if(e.id === editEntradaId){
+      return `<tr>
+        <td><input type="date" class="edit-input" id="edEntradaData-${e.id}" value="${e.data}"></td>
+        <td><input type="text" class="edit-input" id="edEntradaDesc-${e.id}" value="${escapeHtml(e.desc)}"></td>
+        <td><input type="number" class="edit-input" id="edEntradaQtd-${e.id}" value="${e.qtd||''}" style="max-width:70px"></td>
+        <td><select class="edit-input" id="edEntradaCliente-${e.id}">${optsCliente}</select></td>
+        <td><input type="number" step="0.01" class="edit-input" id="edEntradaValor-${e.id}" value="${e.valor}"></td>
+        <td class="edit-actions">
+          <button class="btn gold small" onclick="saveEntrada('${e.id}')">Salvar</button>
+          <button class="btn ghost small" onclick="editEntradaId=null; renderEntradas();">Cancelar</button>
+        </td>
+      </tr>`;
+    }
+    return `<tr>
+    <td>${fmtDate(e.data)}</td><td>${escapeHtml(e.desc)}</td><td class="center">${e.qtd||'—'}</td><td>${e.clienteId? escapeHtml(nomeCliente(e.clienteId)):'—'}</td><td class="num">${fmt(e.valor)}</td>
+    <td class="edit-actions">
+      <button class="btn ghost small" onclick="editEntradaId='${e.id}'; renderEntradas();">Editar</button>
+      <button class="btn ghost small" onclick="delEntrada('${e.id}')">Excluir</button>
+    </td></tr>`;
+  }).join('');
   document.getElementById('entradasEmpty').style.display = list.length? 'none':'block';
+  // ajusta o valor selecionado no select das linhas em edição
+  if(editEntradaId){
+    const el = document.getElementById(`edEntradaCliente-${editEntradaId}`);
+    const entrada = DATA.entradas.find(e=>e.id===editEntradaId);
+    if(el && entrada && entrada.clienteId) el.value = entrada.clienteId;
+  }
+}
+function editEntrada(id){ editEntradaId = id; renderEntradas(); }
+async function saveEntrada(id){
+  const data = document.getElementById(`edEntradaData-${id}`).value;
+  const descricao = document.getElementById(`edEntradaDesc-${id}`).value.trim();
+  const qtd = parseInt(document.getElementById(`edEntradaQtd-${id}`).value) || null;
+  const clienteId = document.getElementById(`edEntradaCliente-${id}`).value || null;
+  const valor = parseFloat(document.getElementById(`edEntradaValor-${id}`).value);
+  if(!descricao || isNaN(valor)) return;
+  const { error } = await sb.from('entradas').update({ data, descricao, valor, quantidade: qtd, cliente_id: clienteId }).eq('id', id);
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  editEntradaId = null;
+  await loadAll();
+}
+
+/* CLIENTES */
+let editClienteId = null;
+async function addCliente(){
+  const nome = document.getElementById('clienteNome').value.trim();
+  const telefone = document.getElementById('clienteTelefone').value.trim();
+  const observacao = document.getElementById('clienteObs').value.trim();
+  if(!nome) return;
+  const { error } = await sb.from('clientes').insert({ nome, telefone, observacao });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('clienteNome').value='';
+  document.getElementById('clienteTelefone').value='';
+  document.getElementById('clienteObs').value='';
+  await loadAll();
+}
+async function delCliente(id){
+  await sb.from('clientes').delete().eq('id', id);
+  await loadAll();
+}
+function produtoMaisConsumidoPorCliente(clienteId){
+  const compras = DATA.entradas.filter(e=> e.clienteId===clienteId && e.produtoId && e.qtd);
+  if(!compras.length) return '—';
+  const porProduto = {};
+  compras.forEach(e=>{ porProduto[e.produtoId] = (porProduto[e.produtoId]||0) + e.qtd; });
+  let top = null, max = 0;
+  Object.keys(porProduto).forEach(pid=>{ if(porProduto[pid] > max){ max = porProduto[pid]; top = pid; } });
+  const prod = DATA.custos.find(c=>c.id===top);
+  return prod ? `${prod.nome} (${max} un.)` : '—';
+}
+function renderClientes(){
+  const tbody = document.getElementById('tabelaClientes');
+  tbody.innerHTML = DATA.clientes.map(c=>{
+    if(c.id === editClienteId){
+      return `<tr>
+        <td><input type="text" class="edit-input" id="edClienteNome-${c.id}" value="${escapeHtml(c.nome)}"></td>
+        <td><input type="text" class="edit-input" id="edClienteTelefone-${c.id}" value="${escapeHtml(c.telefone)}"></td>
+        <td><input type="text" class="edit-input" id="edClienteObs-${c.id}" value="${escapeHtml(c.obs)}"></td>
+        <td>${produtoMaisConsumidoPorCliente(c.id)}</td>
+        <td class="edit-actions">
+          <button class="btn gold small" onclick="saveCliente('${c.id}')">Salvar</button>
+          <button class="btn ghost small" onclick="editClienteId=null; renderClientes();">Cancelar</button>
+        </td>
+      </tr>`;
+    }
+    return `<tr>
+    <td>${escapeHtml(c.nome)}</td><td>${escapeHtml(c.telefone)||'—'}</td><td>${escapeHtml(c.obs)||'—'}</td>
+    <td>${produtoMaisConsumidoPorCliente(c.id)}</td>
+    <td class="edit-actions">
+      <button class="btn ghost small" onclick="editClienteId='${c.id}'; renderClientes();">Editar</button>
+      <button class="btn ghost small" onclick="delCliente('${c.id}')">Excluir</button>
+    </td></tr>`;
+  }).join('');
+  document.getElementById('clientesEmpty').style.display = DATA.clientes.length? 'none':'block';
+}
+async function saveCliente(id){
+  const nome = document.getElementById(`edClienteNome-${id}`).value.trim();
+  const telefone = document.getElementById(`edClienteTelefone-${id}`).value.trim();
+  const observacao = document.getElementById(`edClienteObs-${id}`).value.trim();
+  if(!nome) return;
+  const { error } = await sb.from('clientes').update({ nome, telefone, observacao }).eq('id', id);
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  editClienteId = null;
+  await loadAll();
 }
 
 /* SAIDAS */
@@ -708,18 +864,54 @@ async function delSaida(id){
   await sb.from('saidas').delete().eq('id', id);
   await loadAll();
 }
+let editSaidaId = null;
 function saidasDoMes(){ return DATA.saidas.filter(s=> s.data.slice(0,7)===selectedMonth); }
 function renderSaidas(){
   const filtro = document.getElementById('saidaFiltro').value;
   const tbody = document.getElementById('tabelaSaidas');
   let list = saidasDoMes();
   if(filtro!=='todas') list = list.filter(s=>s.categoria===filtro);
-  tbody.innerHTML = list.map(s=>`<tr>
+  tbody.innerHTML = list.map(s=>{
+    if(s.id === editSaidaId){
+      return `<tr>
+        <td><input type="date" class="edit-input" id="edSaidaData-${s.id}" value="${s.data}"></td>
+        <td>
+          <select class="edit-input" id="edSaidaCategoria-${s.id}">
+            <option value="insumo" ${s.categoria==='insumo'?'selected':''}>Insumo</option>
+            <option value="embalagem" ${s.categoria==='embalagem'?'selected':''}>Embalagem</option>
+            <option value="utensilio" ${s.categoria==='utensilio'?'selected':''}>Utensílio</option>
+            <option value="geral" ${s.categoria==='geral'?'selected':''}>Geral</option>
+          </select>
+        </td>
+        <td><input type="text" class="edit-input" id="edSaidaDesc-${s.id}" value="${escapeHtml(s.desc)}"></td>
+        <td><input type="number" step="0.01" class="edit-input" id="edSaidaValor-${s.id}" value="${s.valor}"></td>
+        <td class="edit-actions">
+          <button class="btn gold small" onclick="saveSaida('${s.id}')">Salvar</button>
+          <button class="btn ghost small" onclick="editSaidaId=null; renderSaidas();">Cancelar</button>
+        </td>
+      </tr>`;
+    }
+    return `<tr>
     <td>${fmtDate(s.data)}</td>
     <td><span class="pill ${s.categoria}">${labelCat(s.categoria)}</span></td>
     <td>${escapeHtml(s.desc)}</td><td class="num">${fmt(s.valor)}</td>
-    <td class="center"><button class="btn ghost" onclick="delSaida('${s.id}')">Excluir</button></td></tr>`).join('');
+    <td class="edit-actions">
+      <button class="btn ghost small" onclick="editSaidaId='${s.id}'; renderSaidas();">Editar</button>
+      <button class="btn ghost small" onclick="delSaida('${s.id}')">Excluir</button>
+    </td></tr>`;
+  }).join('');
   document.getElementById('saidasEmpty').style.display = list.length? 'none':'block';
+}
+async function saveSaida(id){
+  const data = document.getElementById(`edSaidaData-${id}`).value;
+  const categoria = document.getElementById(`edSaidaCategoria-${id}`).value;
+  const descricao = document.getElementById(`edSaidaDesc-${id}`).value.trim();
+  const valor = parseFloat(document.getElementById(`edSaidaValor-${id}`).value);
+  if(!descricao || isNaN(valor)) return;
+  const { error } = await sb.from('saidas').update({ data, categoria, descricao, valor }).eq('id', id);
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  editSaidaId = null;
+  await loadAll();
 }
 function labelCat(c){ return {insumo:'Insumo', embalagem:'Embalagem', utensilio:'Utensílio', geral:'Geral'}[c] || c; }
 
@@ -742,17 +934,45 @@ async function delParcela(id){
   await sb.from('parcelas').delete().eq('id', id);
   await loadAll();
 }
+let editParcelaId = null;
 function renderParcelas(){
   const tbody = document.getElementById('tabelaParcelas');
   tbody.innerHTML = DATA.parcelas.map(p=>{
     const fim = (p.inicio && p.qtd) ? addMonths(p.inicio, p.qtd-1) : null;
+    if(p.id === editParcelaId){
+      return `<tr>
+        <td><input type="text" class="edit-input" id="edParcelaDesc-${p.id}" value="${escapeHtml(p.desc)}"></td>
+        <td><input type="number" step="0.01" class="edit-input" id="edParcelaValor-${p.id}" value="${p.valor}"></td>
+        <td><input type="number" class="edit-input" id="edParcelaQtd-${p.id}" value="${p.qtd}" style="max-width:70px"></td>
+        <td><input type="month" class="edit-input" id="edParcelaInicio-${p.id}" value="${p.inicio||''}"></td>
+        <td>${fim? mesLabel(fim):'—'}</td>
+        <td class="edit-actions">
+          <button class="btn gold small" onclick="saveParcela('${p.id}')">Salvar</button>
+          <button class="btn ghost small" onclick="editParcelaId=null; renderParcelas();">Cancelar</button>
+        </td>
+      </tr>`;
+    }
     return `<tr>
     <td>${escapeHtml(p.desc)}</td><td class="num">${fmt(p.valor)}</td><td class="center">${p.qtd}x</td>
     <td class="center">${p.inicio? mesLabel(p.inicio):'—'}</td>
     <td class="center">${fim? mesLabel(fim):'—'}</td>
-    <td class="center"><button class="btn ghost" onclick="delParcela('${p.id}')">Excluir</button></td></tr>`;
+    <td class="edit-actions">
+      <button class="btn ghost small" onclick="editParcelaId='${p.id}'; renderParcelas();">Editar</button>
+      <button class="btn ghost small" onclick="delParcela('${p.id}')">Excluir</button>
+    </td></tr>`;
   }).join('');
   document.getElementById('parcelasEmpty').style.display = DATA.parcelas.length? 'none':'block';
+}
+async function saveParcela(id){
+  const descricao = document.getElementById(`edParcelaDesc-${id}`).value.trim();
+  const valor = parseFloat(document.getElementById(`edParcelaValor-${id}`).value);
+  const qtd = parseInt(document.getElementById(`edParcelaQtd-${id}`).value);
+  const inicio = document.getElementById(`edParcelaInicio-${id}`).value;
+  if(!descricao || isNaN(valor) || isNaN(qtd) || !inicio) return;
+  const { error } = await sb.from('parcelas').update({ descricao, valor, qtd, data_inicio: inicio+'-01' }).eq('id', id);
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  editParcelaId = null;
+  await loadAll();
 }
 function totalParcelasMes(mesISO){
   mesISO = mesISO || selectedMonth;
@@ -776,16 +996,42 @@ async function delCusto(id){
   await sb.from('custos').delete().eq('id', id);
   await loadAll();
 }
+let editCustoId = null;
 function renderCustos(){
   const tbody = document.getElementById('tabelaCustos');
   tbody.innerHTML = DATA.custos.map(c=>{
     const margem = c.margem||0;
     const precoFinal = c.valor / (1 - margem/100);
+    if(c.id === editCustoId){
+      return `<tr>
+        <td><input type="text" class="edit-input" id="edCustoNome-${c.id}" value="${escapeHtml(c.nome)}"></td>
+        <td><input type="number" step="0.01" class="edit-input" id="edCustoValor-${c.id}" value="${c.valor}"></td>
+        <td><input type="number" step="0.1" class="edit-input" id="edCustoMargem-${c.id}" value="${margem}" style="max-width:80px"></td>
+        <td class="num">${fmt(precoFinal)}</td>
+        <td class="edit-actions">
+          <button class="btn gold small" onclick="saveCusto('${c.id}')">Salvar</button>
+          <button class="btn ghost small" onclick="editCustoId=null; renderCustos();">Cancelar</button>
+        </td>
+      </tr>`;
+    }
     return `<tr>
     <td>${escapeHtml(c.nome)}</td><td class="num">${fmt(c.valor)}</td><td class="center">${margem}%</td><td class="num">${fmt(precoFinal)}</td>
-    <td class="center"><button class="btn ghost" onclick="delCusto('${c.id}')">Excluir</button></td></tr>`;
+    <td class="edit-actions">
+      <button class="btn ghost small" onclick="editCustoId='${c.id}'; renderCustos();">Editar</button>
+      <button class="btn ghost small" onclick="delCusto('${c.id}')">Excluir</button>
+    </td></tr>`;
   }).join('');
   document.getElementById('custosEmpty').style.display = DATA.custos.length? 'none':'block';
+}
+async function saveCusto(id){
+  const nome = document.getElementById(`edCustoNome-${id}`).value.trim();
+  const valor = parseFloat(document.getElementById(`edCustoValor-${id}`).value);
+  const margem = parseFloat(document.getElementById(`edCustoMargem-${id}`).value);
+  if(!nome || isNaN(valor) || isNaN(margem)) return;
+  const { error } = await sb.from('custos').update({ nome, valor, margem }).eq('id', id);
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  editCustoId = null;
+  await loadAll();
 }
 
 /* PRECOS COM MARGEM */
@@ -935,10 +1181,12 @@ function escapeHtml(s){
 
 function renderAll(){
   renderEntradaProdutoSelect();
+  renderEntradaClienteSelect();
   renderEntradas();
   renderSaidas();
   renderParcelas();
   renderCustos();
+  renderClientes();
   renderPrecosSelect();
   renderMinimaProdutoSelect();
   renderResumo();
