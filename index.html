@@ -139,6 +139,27 @@ body{
 }
 .nav button.active .tag{opacity:.8;}
 
+.nav-toggle{
+  all:unset;
+  cursor:pointer;
+  padding:10px 12px;
+  border-radius:10px;
+  font-size:14px;
+  font-weight:500;
+  color:#E9DCC5;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  transition:background .15s;
+}
+.nav-toggle:hover{background:rgba(255,255,255,0.06);}
+.nav-toggle .chevron{margin-left:auto; font-size:11px; opacity:.6; transition:transform .15s;}
+.nav-toggle.open .chevron{transform:rotate(180deg);}
+.nav-group{display:none; flex-direction:column; gap:2px; padding-left:14px; margin-bottom:2px;}
+.nav-group.open{display:flex;}
+.nav-btn.sub{font-size:13px; padding:8px 12px 8px 20px; opacity:.9;}
+.nav-btn.sub.active{background:var(--gold); color:var(--ink); font-weight:600; opacity:1;}
+
 .sidebar-footer{
   margin-top:auto;
   font-size:11px;
@@ -392,20 +413,28 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
   <div class="sidebar">
     <img src="logo.png" alt="Doce Áurea" class="sidebar-logo">
     <div class="nav">
-      <button data-view="resumo" class="active"><span class="tag">01</span> Resumo</button>
-      <button data-view="historico"><span class="tag">02</span> Histórico</button>
-      <button data-view="entradas"><span class="tag">03</span> Entradas</button>
-      <button data-view="saidas"><span class="tag">04</span> Saídas</button>
-      <button data-view="gastosfixos"><span class="tag">05</span> Gastos Fixos</button>
-      <button data-view="parcelas"><span class="tag">06</span> Parcelas mensais</button>
-      <button data-view="itens"><span class="tag">07</span> Itens (insumos)</button>
-      <button data-view="massas"><span class="tag">08</span> Massas</button>
-      <button data-view="recheios"><span class="tag">09</span> Recheios</button>
-      <button data-view="produtoreceita"><span class="tag">10</span> Produtos (receita)</button>
-      <button data-view="custos"><span class="tag">11</span> Custo dos produtos</button>
-      <button data-view="clientes"><span class="tag">12</span> Clientes</button>
-      <button data-view="precos"><span class="tag">13</span> Preço com margem</button>
-      <button data-view="minima"><span class="tag">14</span> Margem mínima</button>
+      <button class="nav-btn active" data-view="resumo"><span class="tag">01</span> Resumo</button>
+      <button class="nav-btn" data-view="historico"><span class="tag">02</span> Histórico</button>
+      <button class="nav-btn" data-view="entradas"><span class="tag">03</span> Entradas</button>
+
+      <button class="nav-toggle" data-group="saidas"><span class="tag">04</span> Saídas <span class="chevron">▾</span></button>
+      <div class="nav-group" id="navgroup-saidas">
+        <button class="nav-btn sub" data-view="saidas">Gastos</button>
+        <button class="nav-btn sub" data-view="parcelas">Parcelas Mensais</button>
+        <button class="nav-btn sub" data-view="gastosfixos">Gastos Fixos</button>
+      </div>
+
+      <button class="nav-toggle" data-group="receitas"><span class="tag">05</span> Receitas <span class="chevron">▾</span></button>
+      <div class="nav-group" id="navgroup-receitas">
+        <button class="nav-btn sub" data-view="itens">Itens (Insumos)</button>
+        <button class="nav-btn sub" data-view="massas">Massas</button>
+        <button class="nav-btn sub" data-view="recheios">Recheios</button>
+        <button class="nav-btn sub" data-view="produtoreceita">Produtos (receita)</button>
+        <button class="nav-btn sub" data-view="precos">Preço com margem</button>
+        <button class="nav-btn sub" data-view="minima">Margem Mínima</button>
+      </div>
+
+      <button class="nav-btn" data-view="clientes"><span class="tag">06</span> Clientes</button>
     </div>
     <div class="sidebar-footer">Doce Áurea · dados salvos no Supabase</div>
   </div>
@@ -492,7 +521,7 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
 
     <!-- SAIDAS -->
     <div class="view" id="view-saidas">
-      <h1>O que saiu</h1>
+      <h1>Gastos</h1>
       <p class="subtitle">Matéria-prima, embalagem, bases e recheios, equipamentos e gastos gerais — tudo em um só lugar, filtrável por categoria.</p>
       <div class="panel">
         <div class="form-row">
@@ -729,25 +758,6 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
       <div id="listaProdutosReceita"></div>
     </div>
 
-    <!-- CUSTOS -->
-    <div class="view" id="view-custos">
-      <h1>Custo dos produtos</h1>
-      <p class="subtitle">Cadastre o custo de produção e a margem desejada de cada produto.</p>
-      <div class="panel">
-        <div class="form-row">
-          <div class="field grow"><label>Produto</label><input type="text" id="custoNome" placeholder="Ex: Caixa de brigadeiro (12 un)"></div>
-          <div class="field"><label>Custo unitário (R$)</label><input type="number" step="0.01" id="custoValor" placeholder="0,00"></div>
-          <div class="field"><label>Margem (%)</label><input type="number" step="0.1" id="custoMargem" placeholder="Ex: 40"></div>
-          <button class="btn gold" onclick="addCusto()">Adicionar</button>
-        </div>
-        <table>
-          <thead><tr><th>Produto</th><th style="text-align:right">Custo</th><th style="text-align:center">Margem</th><th style="text-align:right">Custo + margem</th><th></th></tr></thead>
-          <tbody id="tabelaCustos"></tbody>
-        </table>
-        <div class="empty" id="custosEmpty">Nenhum produto cadastrado.</div>
-      </div>
-    </div>
-
     <!-- CLIENTES -->
     <div class="view" id="view-clientes">
       <h1>Clientes</h1>
@@ -770,7 +780,7 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
     <!-- PRECOS COM MARGEM -->
     <div class="view" id="view-precos">
       <h1>Preço com margem</h1>
-      <p class="subtitle">Veja o preço sugerido de cada produto já cadastrado, com a margem definida no cadastro.</p>
+      <p class="subtitle">Veja o preço sugerido de cada produto (receita completa), com a margem definida no cadastro.</p>
       <div class="panel">
         <div class="form-row">
           <div class="field grow"><label>Produto</label><select id="precoProduto" onchange="calcPreco()"></select></div>
@@ -782,10 +792,10 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
       <div class="panel">
         <h2>Tabela de preços</h2>
         <table>
-          <thead><tr><th>Produto</th><th style="text-align:right">Custo</th><th style="text-align:center">Margem</th><th style="text-align:right">Preço sugerido</th></tr></thead>
+          <thead><tr><th>Produto</th><th style="text-align:right">Custo de fabricação (unit.)</th><th style="text-align:center">Margem</th><th style="text-align:right">Preço sugerido</th></tr></thead>
           <tbody id="tabelaPrecos"></tbody>
         </table>
-        <div class="empty" id="precosEmpty">Cadastre produtos em "Custo dos produtos" primeiro.</div>
+        <div class="empty" id="precosEmpty">Cadastre produtos em "Produtos (receita)" primeiro.</div>
       </div>
     </div>
 
@@ -807,7 +817,7 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
           <div class="field grow"><label>Produto</label><select id="minimaProduto" onchange="calcMinima()"></select></div>
         </div>
         <div class="calc-result" id="minimaResultado">
-          <div class="small">Cadastre produtos em "Custo dos produtos" para calcular.</div>
+          <div class="small">Cadastre produtos em "Produtos (receita)" para calcular.</div>
         </div>
       </div>
     </div>
@@ -825,7 +835,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-let DATA = { entradas: [], saidas: [], parcelas: [], custos: [], clientes: [], gastosFixos: [], itens: [], receitas: [], receitaItens: [], produtosReceita: [], produtoLinhas: [], config: { margemMinima: 20, taxaIfood: 27 } };
+let DATA = { entradas: [], saidas: [], parcelas: [], clientes: [], gastosFixos: [], itens: [], receitas: [], receitaItens: [], produtosReceita: [], produtoLinhas: [], config: { margemMinima: 20, taxaIfood: 27 } };
 let minimaGastosEditadoManualmente = false;
 let gfReceitaEditada = false;
 let selectedMonth = new Date().toISOString().slice(0,7); // 'YYYY-MM'
@@ -834,11 +844,10 @@ loadAll();
 
 /* ===================== CARREGAR / SALVAR ===================== */
 async function loadAll(){
-  const [e, s, p, c, cl, gf, it, rec, ri, pr, pl, cfg] = await Promise.all([
+  const [e, s, p, cl, gf, it, rec, ri, pr, pl, cfg] = await Promise.all([
     sb.from('entradas').select('*').order('data', {ascending:false}),
     sb.from('saidas').select('*').order('data', {ascending:false}),
     sb.from('parcelas').select('*').order('created_at', {ascending:true}),
-    sb.from('custos').select('*').order('created_at', {ascending:true}),
     sb.from('clientes').select('*').order('nome', {ascending:true}),
     sb.from('gastos_fixos').select('*').order('ordem', {ascending:true}),
     sb.from('itens').select('*').order('nome', {ascending:true}),
@@ -851,7 +860,6 @@ async function loadAll(){
   DATA.entradas = (e.data||[]).map(x=>({id:x.id, data:x.data, desc:x.descricao, valor:Number(x.valor), produtoId:x.produto_id||null, qtd:x.quantidade||null, clienteId:x.cliente_id||null}));
   DATA.saidas = (s.data||[]).map(x=>({id:x.id, data:x.data, categoria:x.categoria, desc:x.descricao, valor:Number(x.valor)}));
   DATA.parcelas = (p.data||[]).map(x=>({id:x.id, desc:x.descricao, valor:Number(x.valor), qtd:x.qtd, inicio:(x.data_inicio||'').slice(0,7)}));
-  DATA.custos = (c.data||[]).map(x=>({id:x.id, nome:x.nome, valor:Number(x.valor), margem:Number(x.margem)}));
   DATA.clientes = (cl.data||[]).map(x=>({id:x.id, nome:x.nome, telefone:x.telefone||'', obs:x.observacao||''}));
   DATA.gastosFixos = (gf.data||[]).map(x=>({id:x.id, nome:x.nome, valor:Number(x.valor), ordem:x.ordem||0}));
   DATA.itens = (it.data||[]).map(x=>({id:x.id, nome:x.nome, categoria:x.categoria, volume:Number(x.volume_bruto), unidade:x.unidade_medida, custoMedio:Number(x.custo_medio), fatorPerda:Number(x.fator_perda||0), atualizado:x.atualizado_em}));
@@ -923,15 +931,29 @@ function onMesGlobalChange(){
 }
 
 /* NAV */
-document.querySelectorAll('.nav button').forEach(btn=>{
+document.querySelectorAll('.nav-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
-    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
     document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById('view-'+btn.dataset.view).classList.add('active');
     if(btn.dataset.view==='precos') calcPreco();
     if(btn.dataset.view==='minima') calcMinima();
     if(btn.dataset.view==='historico') renderHistorico();
+    // se for um item de submenu, mantém o grupo pai aberto
+    const grupoPai = btn.closest('.nav-group');
+    if(grupoPai){
+      grupoPai.classList.add('open');
+      const toggle = document.querySelector(`.nav-toggle[data-group="${grupoPai.id.replace('navgroup-','')}"]`);
+      if(toggle) toggle.classList.add('open');
+    }
+  });
+});
+document.querySelectorAll('.nav-toggle').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const grupo = document.getElementById('navgroup-'+btn.dataset.group);
+    grupo.classList.toggle('open');
+    btn.classList.toggle('open');
   });
 });
 
@@ -940,7 +962,7 @@ function renderEntradaProdutoSelect(){
   const sel = document.getElementById('entradaProduto');
   const atual = sel.value;
   sel.innerHTML = '<option value="">— Outra receita (sem produto) —</option>' +
-    DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+    DATA.produtosReceita.map(p=>`<option value="${p.id}">${escapeHtml(p.nome)}</option>`).join('');
   if(atual) sel.value = atual;
 }
 function renderEntradaClienteSelect(){
@@ -950,13 +972,9 @@ function renderEntradaClienteSelect(){
     DATA.clientes.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
   if(atual) sel.value = atual;
 }
-function precoComMargem(produto){
-  const margem = produto.margem||0;
-  return produto.valor / (1 - margem/100);
-}
 function onEntradaProdutoChange(){
   const sel = document.getElementById('entradaProduto');
-  const produto = DATA.custos.find(c=>c.id===sel.value);
+  const produto = DATA.produtosReceita.find(p=>p.id===sel.value);
   if(produto){
     document.getElementById('entradaDesc').value = produto.nome;
     if(!document.getElementById('entradaQtd').value) document.getElementById('entradaQtd').value = 1;
@@ -965,10 +983,11 @@ function onEntradaProdutoChange(){
 }
 function recalcEntradaValor(){
   const sel = document.getElementById('entradaProduto');
-  const produto = DATA.custos.find(c=>c.id===sel.value);
+  const produto = DATA.produtosReceita.find(p=>p.id===sel.value);
   if(!produto) return;
   const qtd = parseFloat(document.getElementById('entradaQtd').value) || 1;
-  document.getElementById('entradaValor').value = (precoComMargem(produto) * qtd).toFixed(2);
+  const calc = calcularProduto(produto);
+  document.getElementById('entradaValor').value = (calc.precoVendaSugerido * qtd).toFixed(2);
 }
 async function addEntrada(){
   const data = document.getElementById('entradaData').value || todayISO();
@@ -1066,7 +1085,7 @@ function produtoMaisConsumidoPorCliente(clienteId){
   compras.forEach(e=>{ porProduto[e.produtoId] = (porProduto[e.produtoId]||0) + e.qtd; });
   let top = null, max = 0;
   Object.keys(porProduto).forEach(pid=>{ if(porProduto[pid] > max){ max = porProduto[pid]; top = pid; } });
-  const prod = DATA.custos.find(c=>c.id===top);
+  const prod = DATA.produtosReceita.find(p=>p.id===top);
   return prod ? `${prod.nome} (${max} un.)` : '—';
 }
 function renderClientes(){
@@ -1712,66 +1731,11 @@ function renderResumoPrecos(){
   }).join('');
 }
 
-/* CUSTOS */
-async function addCusto(){
-  const nome = document.getElementById('custoNome').value.trim();
-  const valor = parseFloat(document.getElementById('custoValor').value);
-  const margem = parseFloat(document.getElementById('custoMargem').value);
-  if(!nome || isNaN(valor) || isNaN(margem)) return;
-  const { error } = await sb.from('custos').insert({ nome, valor, margem });
-  if(error){ alert('Erro ao salvar: '+error.message); return; }
-  document.getElementById('custoNome').value='';
-  document.getElementById('custoValor').value='';
-  document.getElementById('custoMargem').value='';
-  await loadAll();
-}
-async function delCusto(id){
-  await sb.from('custos').delete().eq('id', id);
-  await loadAll();
-}
-let editCustoId = null;
-function renderCustos(){
-  const tbody = document.getElementById('tabelaCustos');
-  tbody.innerHTML = DATA.custos.map(c=>{
-    const margem = c.margem||0;
-    const precoFinal = c.valor / (1 - margem/100);
-    if(c.id === editCustoId){
-      return `<tr>
-        <td><input type="text" class="edit-input" id="edCustoNome-${c.id}" value="${escapeHtml(c.nome)}"></td>
-        <td><input type="number" step="0.01" class="edit-input" id="edCustoValor-${c.id}" value="${c.valor}"></td>
-        <td><input type="number" step="0.1" class="edit-input" id="edCustoMargem-${c.id}" value="${margem}" style="max-width:80px"></td>
-        <td class="num">${fmt(precoFinal)}</td>
-        <td class="edit-actions">
-          <button class="btn gold small" onclick="saveCusto('${c.id}')">Salvar</button>
-          <button class="btn ghost small" onclick="editCustoId=null; renderCustos();">Cancelar</button>
-        </td>
-      </tr>`;
-    }
-    return `<tr>
-    <td>${escapeHtml(c.nome)}</td><td class="num">${fmt(c.valor)}</td><td class="center">${margem}%</td><td class="num">${fmt(precoFinal)}</td>
-    <td class="edit-actions">
-      <button class="btn ghost small" onclick="editCustoId='${c.id}'; renderCustos();">Editar</button>
-      <button class="btn ghost small" onclick="delCusto('${c.id}')">Excluir</button>
-    </td></tr>`;
-  }).join('');
-  document.getElementById('custosEmpty').style.display = DATA.custos.length? 'none':'block';
-}
-async function saveCusto(id){
-  const nome = document.getElementById(`edCustoNome-${id}`).value.trim();
-  const valor = parseFloat(document.getElementById(`edCustoValor-${id}`).value);
-  const margem = parseFloat(document.getElementById(`edCustoMargem-${id}`).value);
-  if(!nome || isNaN(valor) || isNaN(margem)) return;
-  const { error } = await sb.from('custos').update({ nome, valor, margem }).eq('id', id);
-  if(error){ alert('Erro ao salvar: '+error.message); return; }
-  editCustoId = null;
-  await loadAll();
-}
-
 /* PRECOS COM MARGEM */
 function renderPrecosSelect(){
   const sel = document.getElementById('precoProduto');
   const atual = sel.value;
-  sel.innerHTML = DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  sel.innerHTML = DATA.produtosReceita.map(p=>`<option value="${p.id}">${escapeHtml(p.nome)}</option>`).join('');
   if(atual) sel.value = atual;
   calcPreco();
   renderTabelaPrecos();
@@ -1779,21 +1743,19 @@ function renderPrecosSelect(){
 function calcPreco(){
   const sel = document.getElementById('precoProduto');
   const div = document.getElementById('precoResultado');
-  const c = DATA.custos.find(c=>c.id===sel.value);
-  if(!c){ div.innerHTML = '<div class="small">Selecione um produto para calcular.</div>'; return; }
-  const margem = c.margem||0;
-  const preco = c.valor / (1 - margem/100);
-  div.innerHTML = `<div class="big">${fmt(preco)}</div>
-    <div class="small">Custo: ${fmt(c.valor)} · Margem: ${margem}% · Lucro por unidade: ${fmt(preco-c.valor)}</div>`;
+  const p = DATA.produtosReceita.find(p=>p.id===sel.value);
+  if(!p){ div.innerHTML = '<div class="small">Selecione um produto para calcular.</div>'; return; }
+  const calc = calcularProduto(p);
+  div.innerHTML = `<div class="big">${fmt(calc.precoVendaSugerido)}</div>
+    <div class="small">Custo de fabricação (unit.): ${fmt(calc.custoPorUnidade)} · Margem: ${p.margem}% · Lucro por unidade: ${fmt(calc.contribuicao)}</div>`;
 }
 function renderTabelaPrecos(){
   const tbody = document.getElementById('tabelaPrecos');
-  tbody.innerHTML = DATA.custos.map(c=>{
-    const margem = c.margem||0;
-    const preco = c.valor/(1-margem/100);
-    return `<tr><td>${escapeHtml(c.nome)}</td><td class="num">${fmt(c.valor)}</td><td class="center">${margem}%</td><td class="num">${fmt(preco)}</td></tr>`;
+  tbody.innerHTML = DATA.produtosReceita.map(p=>{
+    const calc = calcularProduto(p);
+    return `<tr><td>${escapeHtml(p.nome)}</td><td class="num">${fmt(calc.custoPorUnidade)}</td><td class="center">${p.margem}%</td><td class="num">${fmt(calc.precoVendaSugerido)}</td></tr>`;
   }).join('');
-  document.getElementById('precosEmpty').style.display = DATA.custos.length? 'none':'block';
+  document.getElementById('precosEmpty').style.display = DATA.produtosReceita.length? 'none':'block';
 }
 
 /* MARGEM MINIMA */
@@ -1802,7 +1764,7 @@ function totalSaidasRegistradas(){ return saidasDoMes().reduce((s,e)=>s+e.valor,
 function renderMinimaProdutoSelect(){
   const sel = document.getElementById('minimaProduto');
   const atual = sel.value;
-  sel.innerHTML = DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  sel.innerHTML = DATA.produtosReceita.map(p=>`<option value="${p.id}">${escapeHtml(p.nome)}</option>`).join('');
   if(atual) sel.value = atual;
 }
 
@@ -1821,20 +1783,20 @@ function calcMinima(){
   const gastosTotais = parseFloat(campoGastos.value) || 0;
 
   const sel = document.getElementById('minimaProduto');
-  const produto = DATA.custos.find(c=>c.id===sel.value);
+  const produto = DATA.produtosReceita.find(p=>p.id===sel.value);
   const div = document.getElementById('minimaResultado');
 
   if(!produto){
-    div.innerHTML = '<div class="small">Cadastre produtos em "Custo dos produtos" para calcular.</div>';
+    div.innerHTML = '<div class="small">Cadastre produtos em "Produtos (receita)" para calcular.</div>';
     return;
   }
 
-  const margem = produto.margem || 0;
-  const preco = produto.valor / (1 - margem/100);
-  const lucroUnidade = preco - produto.valor;
+  const calc = calcularProduto(produto);
+  const preco = calc.precoVendaSugerido;
+  const lucroUnidade = calc.contribuicao;
 
   if(lucroUnidade <= 0 || gastosTotais<=0){
-    div.innerHTML = '<div class="small">Ajuste a margem do produto (em "Custo dos produtos") ou o valor de gastos para calcular.</div>';
+    div.innerHTML = '<div class="small">Ajuste a margem do produto (em "Produtos (receita)") ou o valor de gastos para calcular.</div>';
     return;
   }
 
@@ -1842,7 +1804,7 @@ function calcMinima(){
   const faturamentoNecessario = unidadesNecessarias * preco;
 
   div.innerHTML = `<div class="big">${unidadesNecessarias} un. de ${escapeHtml(produto.nome)}</div>
-    <div class="small">Preço de venda (custo ${fmt(produto.valor)} + margem ${margem}%): ${fmt(preco)} ·
+    <div class="small">Preço de venda (custo fabricação ${fmt(calc.custoPorUnidade)} + margem ${produto.margem}%): ${fmt(preco)} ·
     Lucro por unidade: ${fmt(lucroUnidade)} · Gastos a cobrir: ${fmt(gastosTotais)} ·
     Faturamento equivalente: ${fmt(faturamentoNecessario)}</div>`;
 }
@@ -1889,7 +1851,7 @@ function renderHistorico(){
       if(porProduto[pid] > maxQtd){ maxQtd = porProduto[pid]; produtoTop = pid; }
     });
     if(produtoTop !== '—'){
-      const prod = DATA.custos.find(c=>c.id===produtoTop);
+      const prod = DATA.produtosReceita.find(p=>p.id===produtoTop);
       produtoTop = prod ? `${prod.nome} (${maxQtd} un.)` : '—';
     }
 
@@ -1927,7 +1889,6 @@ function renderAll(){
   renderReceitas('recheio');
   renderProdutosReceita();
   renderResumoPrecos();
-  renderCustos();
   renderClientes();
   renderPrecosSelect();
   renderMinimaProdutoSelect();
