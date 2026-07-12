@@ -1,2 +1,6 @@
 # DoceAurea
 Material da Doce Áurea
+
+anonkey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFmb2J5d2dqYmZpaGdkbHdtZ2Z0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyNTM5NzksImV4cCI6MjA5NDgyOTk3OX0.er7FmRQA0xjrdIqG5XrYt0NK0MZiQuJySo4TgfWI0m4
+
+url key: https://hujbtrqywqmdtjiemprs.supabase.co
