@@ -291,6 +291,29 @@ td.center{text-align:center;}
 
 .help{font-size:12.5px; color:#A98E68; line-height:1.5; margin-top:-6px; margin-bottom:14px;}
 
+.month-bar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:24px;
+  padding:12px 16px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+.month-bar label{font-size:12px; font-weight:600; color:#9A7C55; text-transform:uppercase; letter-spacing:.5px;}
+.month-bar select{
+  font-family:'Sora',sans-serif;
+  font-size:14px;
+  font-weight:600;
+  padding:8px 12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#fff;
+  color:var(--plum);
+}
+.month-bar .hint{font-size:12px; color:#B49A78;}
+
 @media (max-width:900px){
   .app.visible{flex-direction:column;}
   .sidebar{width:100%; flex-direction:row; overflow-x:auto; align-items:center;}
@@ -310,22 +333,29 @@ td.center{text-align:center;}
     <img src="logo.png" alt="Doce Áurea" class="sidebar-logo">
     <div class="nav">
       <button data-view="resumo" class="active"><span class="tag">01</span> Resumo</button>
-      <button data-view="entradas"><span class="tag">02</span> Entradas</button>
-      <button data-view="saidas"><span class="tag">03</span> Saídas</button>
-      <button data-view="parcelas"><span class="tag">04</span> Parcelas mensais</button>
-      <button data-view="custos"><span class="tag">05</span> Custo dos produtos</button>
-      <button data-view="precos"><span class="tag">06</span> Preço com margem</button>
-      <button data-view="minima"><span class="tag">07</span> Margem mínima</button>
+      <button data-view="historico"><span class="tag">02</span> Histórico</button>
+      <button data-view="entradas"><span class="tag">03</span> Entradas</button>
+      <button data-view="saidas"><span class="tag">04</span> Saídas</button>
+      <button data-view="parcelas"><span class="tag">05</span> Parcelas mensais</button>
+      <button data-view="custos"><span class="tag">06</span> Custo dos produtos</button>
+      <button data-view="precos"><span class="tag">07</span> Preço com margem</button>
+      <button data-view="minima"><span class="tag">08</span> Margem mínima</button>
     </div>
     <div class="sidebar-footer">Doce Áurea · dados salvos no Supabase</div>
   </div>
 
   <div class="main">
 
+    <div class="month-bar">
+      <label>Mês de referência</label>
+      <select id="mesGlobal" onchange="onMesGlobalChange()"></select>
+      <span class="hint">Filtra o Resumo, Entradas, Saídas e o cálculo de Margem Mínima.</span>
+    </div>
+
     <!-- RESUMO -->
     <div class="view active" id="view-resumo">
       <h1>Resumo do caixa</h1>
-      <p class="subtitle">Visão geral de entradas, saídas e saldo da Doce Áurea.</p>
+      <p class="subtitle">Visão do mês selecionado acima.</p>
       <div class="grid-cards">
         <div class="card in"><div class="label">Total de entradas</div><div class="value" id="sumEntradas">R$ 0,00</div></div>
         <div class="card out"><div class="label">Total de saídas</div><div class="value" id="sumSaidas">R$ 0,00</div></div>
@@ -341,19 +371,46 @@ td.center{text-align:center;}
       </div>
     </div>
 
+    <!-- HISTORICO -->
+    <div class="view" id="view-historico">
+      <h1>Histórico mensal</h1>
+      <p class="subtitle">Como estava cada mês: entradas, saídas, quantidade vendida e produto mais vendido.</p>
+      <div class="panel">
+        <table>
+          <thead><tr>
+            <th>Mês</th>
+            <th style="text-align:right">Entradas</th>
+            <th style="text-align:right">Saídas</th>
+            <th style="text-align:center">Qtd. vendida</th>
+            <th>Produto mais vendido</th>
+          </tr></thead>
+          <tbody id="tabelaHistorico"></tbody>
+        </table>
+        <div class="empty" id="historicoEmpty">Ainda não há dados suficientes para montar o histórico.</div>
+      </div>
+    </div>
+
     <!-- ENTRADAS -->
     <div class="view" id="view-entradas">
       <h1>O que entrou</h1>
-      <p class="subtitle">Registre vendas e demais receitas.</p>
+      <p class="subtitle">Registre vendas (vinculadas a um produto) e demais receitas.</p>
       <div class="panel">
         <div class="form-row">
           <div class="field"><label>Data</label><input type="date" id="entradaData"></div>
+          <div class="field grow"><label>Produto (opcional)</label>
+            <select id="entradaProduto" onchange="onEntradaProdutoChange()">
+              <option value="">— Outra receita (sem produto) —</option>
+            </select>
+          </div>
+          <div class="field"><label>Quantidade</label><input type="number" id="entradaQtd" placeholder="1" oninput="recalcEntradaValor()"></div>
+        </div>
+        <div class="form-row">
           <div class="field grow"><label>Descrição</label><input type="text" id="entradaDesc" placeholder="Ex: Venda de brigadeiros - encomenda"></div>
-          <div class="field"><label>Valor (R$)</label><input type="number" step="0.01" id="entradaValor" placeholder="0,00"></div>
+          <div class="field"><label>Valor total (R$)</label><input type="number" step="0.01" id="entradaValor" placeholder="0,00"></div>
           <button class="btn gold" onclick="addEntrada()">Adicionar</button>
         </div>
         <table>
-          <thead><tr><th>Data</th><th>Descrição</th><th style="text-align:right">Valor</th><th></th></tr></thead>
+          <thead><tr><th>Data</th><th>Descrição</th><th style="text-align:center">Qtd.</th><th style="text-align:right">Valor</th><th></th></tr></thead>
           <tbody id="tabelaEntradas"></tbody>
         </table>
         <div class="empty" id="entradasEmpty">Nenhuma entrada registrada ainda.</div>
@@ -406,11 +463,12 @@ td.center{text-align:center;}
         <div class="form-row">
           <div class="field grow"><label>Descrição</label><input type="text" id="parcelaDesc" placeholder="Ex: Batedeira - 10x"></div>
           <div class="field"><label>Valor da parcela (R$)</label><input type="number" step="0.01" id="parcelaValor" placeholder="0,00"></div>
-          <div class="field"><label>Parcelas restantes</label><input type="number" id="parcelaQtd" placeholder="Ex: 8"></div>
+          <div class="field"><label>Total de parcelas</label><input type="number" id="parcelaQtd" placeholder="Ex: 12"></div>
+          <div class="field"><label>Mês de início</label><input type="month" id="parcelaInicio"></div>
           <button class="btn gold" onclick="addParcela()">Adicionar</button>
         </div>
         <table>
-          <thead><tr><th>Descrição</th><th style="text-align:right">Valor/mês</th><th style="text-align:center">Restantes</th><th></th></tr></thead>
+          <thead><tr><th>Descrição</th><th style="text-align:right">Valor/mês</th><th style="text-align:center">Parcelas</th><th style="text-align:center">Início</th><th style="text-align:center">Termina em</th><th></th></tr></thead>
           <tbody id="tabelaParcelas"></tbody>
         </table>
         <div class="empty" id="parcelasEmpty">Nenhuma parcela cadastrada.</div>
@@ -461,14 +519,14 @@ td.center{text-align:center;}
     <!-- MARGEM MINIMA -->
     <div class="view" id="view-minima">
       <h1>Quanto vender para cobrir o mínimo</h1>
-      <p class="subtitle">Com base nos gastos registrados, descubra quantas unidades de cada produto você precisa vender para pagar as contas do mês.</p>
+      <p class="subtitle">Com base nos gastos do mês selecionado acima, descubra quantas unidades de cada produto você precisa vender para pagar as contas.</p>
       <div class="panel">
-        <h3>Gastos previstos do mês que vem</h3>
-        <p class="help">Somamos automaticamente as saídas (insumo, embalagem, utensílio, geral) e as parcelas mensais já cadastradas. Ajuste o valor abaixo se o mês que vem for diferente do que já está registrado.</p>
+        <h3>Gastos do mês selecionado</h3>
+        <p class="help">Somamos automaticamente as saídas (insumo, embalagem, utensílio, geral) e as parcelas ativas nesse mês. Ajuste o valor abaixo se quiser simular um cenário diferente.</p>
         <div class="form-row">
           <div class="field"><label>Saídas registradas (automático)</label><input type="text" id="minimaSaidasAuto" disabled></div>
           <div class="field"><label>Parcelas do mês (automático)</label><input type="text" id="minimaParcelasAuto" disabled></div>
-          <div class="field grow"><label>Total de gastos do mês que vem (R$) — editável</label><input type="number" step="0.01" id="minimaGastos" oninput="minimaGastosEditadoManualmente=true; calcMinima();"></div>
+          <div class="field grow"><label>Total de gastos do mês (R$) — editável</label><input type="number" step="0.01" id="minimaGastos" oninput="minimaGastosEditadoManualmente=true; calcMinima();"></div>
         </div>
         <h3 style="margin-top:18px;">Produto</h3>
         <div class="form-row">
@@ -489,12 +547,13 @@ td.center{text-align:center;}
    (Supabase > Project Settings > API)
    ========================================================= */
 const SUPABASE_URL = 'https://hujbtrqywqmdtjiemprs.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh1amJ0cnF5d3FtZHRqaWVtcHJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyNTM0NDgsImV4cCI6MjA5ODgyOTQ0OH0.OnRp2gdZRf0kGhb45WzGaPVtEKDBUWwjJW4cFOWDdys';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFmb2J5d2dqYmZpaGdkbHdtZ2Z0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyNTM5NzksImV4cCI6MjA5NDgyOTk3OX0.er7FmRQA0xjrdIqG5XrYt0NK0MZiQuJySo4TgfWI0m4';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let DATA = { entradas: [], saidas: [], parcelas: [], custos: [] };
 let minimaGastosEditadoManualmente = false;
+let selectedMonth = new Date().toISOString().slice(0,7); // 'YYYY-MM'
 
 loadAll();
 
@@ -506,10 +565,11 @@ async function loadAll(){
     sb.from('parcelas').select('*').order('created_at', {ascending:true}),
     sb.from('custos').select('*').order('created_at', {ascending:true}),
   ]);
-  DATA.entradas = (e.data||[]).map(x=>({id:x.id, data:x.data, desc:x.descricao, valor:Number(x.valor)}));
+  DATA.entradas = (e.data||[]).map(x=>({id:x.id, data:x.data, desc:x.descricao, valor:Number(x.valor), produtoId:x.produto_id||null, qtd:x.quantidade||null}));
   DATA.saidas = (s.data||[]).map(x=>({id:x.id, data:x.data, categoria:x.categoria, desc:x.descricao, valor:Number(x.valor)}));
-  DATA.parcelas = (p.data||[]).map(x=>({id:x.id, desc:x.descricao, valor:Number(x.valor), qtd:x.qtd}));
+  DATA.parcelas = (p.data||[]).map(x=>({id:x.id, desc:x.descricao, valor:Number(x.valor), qtd:x.qtd, inicio:(x.data_inicio||'').slice(0,7)}));
   DATA.custos = (c.data||[]).map(x=>({id:x.id, nome:x.nome, valor:Number(x.valor), margem:Number(x.margem)}));
+  renderMesGlobal();
   renderAll();
 }
 
@@ -517,6 +577,49 @@ function fmt(n){
   return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
 }
 function todayISO(){ return new Date().toISOString().slice(0,10); }
+function currentMonthISO(){ return new Date().toISOString().slice(0,7); }
+
+/* ===================== MÊS GLOBAL ===================== */
+function addMonths(mesISO, n){
+  const [y,m] = mesISO.split('-').map(Number);
+  const d = new Date(y, m-1+n, 1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+function mesLabel(mesISO){
+  const [y,m] = mesISO.split('-');
+  const nomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  return nomes[Number(m)-1]+'/'+y;
+}
+function parcelaAtivaNoMes(p, mesISO){
+  if(!p.inicio || !p.qtd) return false;
+  const fim = addMonths(p.inicio, p.qtd-1);
+  return mesISO >= p.inicio && mesISO <= fim;
+}
+function coletarMesesConhecidos(){
+  const set = new Set();
+  set.add(currentMonthISO());
+  DATA.entradas.forEach(e=> set.add(e.data.slice(0,7)));
+  DATA.saidas.forEach(s=> set.add(s.data.slice(0,7)));
+  DATA.parcelas.forEach(p=>{
+    if(p.inicio && p.qtd){
+      for(let i=0;i<p.qtd;i++) set.add(addMonths(p.inicio, i));
+    }
+  });
+  return [...set].sort();
+}
+function renderMesGlobal(){
+  const sel = document.getElementById('mesGlobal');
+  const meses = coletarMesesConhecidos();
+  if(!meses.includes(selectedMonth)) meses.push(selectedMonth);
+  meses.sort();
+  sel.innerHTML = meses.map(m=>`<option value="${m}">${mesLabel(m)}</option>`).join('');
+  sel.value = selectedMonth;
+}
+function onMesGlobalChange(){
+  selectedMonth = document.getElementById('mesGlobal').value;
+  minimaGastosEditadoManualmente = false;
+  renderAll();
+}
 
 /* NAV */
 document.querySelectorAll('.nav button').forEach(btn=>{
@@ -527,31 +630,65 @@ document.querySelectorAll('.nav button').forEach(btn=>{
     document.getElementById('view-'+btn.dataset.view).classList.add('active');
     if(btn.dataset.view==='precos') calcPreco();
     if(btn.dataset.view==='minima') calcMinima();
+    if(btn.dataset.view==='historico') renderHistorico();
   });
 });
 
 /* ENTRADAS */
+function renderEntradaProdutoSelect(){
+  const sel = document.getElementById('entradaProduto');
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">— Outra receita (sem produto) —</option>' +
+    DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  if(atual) sel.value = atual;
+}
+function precoComMargem(produto){
+  const margem = produto.margem||0;
+  return produto.valor / (1 - margem/100);
+}
+function onEntradaProdutoChange(){
+  const sel = document.getElementById('entradaProduto');
+  const produto = DATA.custos.find(c=>c.id===sel.value);
+  if(produto){
+    document.getElementById('entradaDesc').value = produto.nome;
+    if(!document.getElementById('entradaQtd').value) document.getElementById('entradaQtd').value = 1;
+  }
+  recalcEntradaValor();
+}
+function recalcEntradaValor(){
+  const sel = document.getElementById('entradaProduto');
+  const produto = DATA.custos.find(c=>c.id===sel.value);
+  if(!produto) return;
+  const qtd = parseFloat(document.getElementById('entradaQtd').value) || 1;
+  document.getElementById('entradaValor').value = (precoComMargem(produto) * qtd).toFixed(2);
+}
 async function addEntrada(){
   const data = document.getElementById('entradaData').value || todayISO();
   const descricao = document.getElementById('entradaDesc').value.trim();
   const valor = parseFloat(document.getElementById('entradaValor').value);
+  const produtoId = document.getElementById('entradaProduto').value || null;
+  const qtd = parseInt(document.getElementById('entradaQtd').value) || null;
   if(!descricao || isNaN(valor)) return;
-  const { error } = await sb.from('entradas').insert({ data, descricao, valor });
+  const { error } = await sb.from('entradas').insert({ data, descricao, valor, produto_id: produtoId, quantidade: qtd });
   if(error){ alert('Erro ao salvar: '+error.message); return; }
   document.getElementById('entradaDesc').value='';
   document.getElementById('entradaValor').value='';
+  document.getElementById('entradaQtd').value='';
+  document.getElementById('entradaProduto').value='';
   await loadAll();
 }
 async function delEntrada(id){
   await sb.from('entradas').delete().eq('id', id);
   await loadAll();
 }
+function entradasDoMes(){ return DATA.entradas.filter(e=> e.data.slice(0,7)===selectedMonth); }
 function renderEntradas(){
   const tbody = document.getElementById('tabelaEntradas');
-  tbody.innerHTML = DATA.entradas.map(e=>`<tr>
-    <td>${fmtDate(e.data)}</td><td>${escapeHtml(e.desc)}</td><td class="num">${fmt(e.valor)}</td>
+  const list = entradasDoMes();
+  tbody.innerHTML = list.map(e=>`<tr>
+    <td>${fmtDate(e.data)}</td><td>${escapeHtml(e.desc)}</td><td class="center">${e.qtd||'—'}</td><td class="num">${fmt(e.valor)}</td>
     <td class="center"><button class="btn ghost" onclick="delEntrada('${e.id}')">Excluir</button></td></tr>`).join('');
-  document.getElementById('entradasEmpty').style.display = DATA.entradas.length? 'none':'block';
+  document.getElementById('entradasEmpty').style.display = list.length? 'none':'block';
 }
 
 /* SAIDAS */
@@ -571,10 +708,11 @@ async function delSaida(id){
   await sb.from('saidas').delete().eq('id', id);
   await loadAll();
 }
+function saidasDoMes(){ return DATA.saidas.filter(s=> s.data.slice(0,7)===selectedMonth); }
 function renderSaidas(){
   const filtro = document.getElementById('saidaFiltro').value;
   const tbody = document.getElementById('tabelaSaidas');
-  let list = DATA.saidas;
+  let list = saidasDoMes();
   if(filtro!=='todas') list = list.filter(s=>s.categoria===filtro);
   tbody.innerHTML = list.map(s=>`<tr>
     <td>${fmtDate(s.data)}</td>
@@ -590,12 +728,14 @@ async function addParcela(){
   const descricao = document.getElementById('parcelaDesc').value.trim();
   const valor = parseFloat(document.getElementById('parcelaValor').value);
   const qtd = parseInt(document.getElementById('parcelaQtd').value);
+  const inicio = document.getElementById('parcelaInicio').value || currentMonthISO();
   if(!descricao || isNaN(valor) || isNaN(qtd)) return;
-  const { error } = await sb.from('parcelas').insert({ descricao, valor, qtd });
+  const { error } = await sb.from('parcelas').insert({ descricao, valor, qtd, data_inicio: inicio+'-01' });
   if(error){ alert('Erro ao salvar: '+error.message); return; }
   document.getElementById('parcelaDesc').value='';
   document.getElementById('parcelaValor').value='';
   document.getElementById('parcelaQtd').value='';
+  document.getElementById('parcelaInicio').value='';
   await loadAll();
 }
 async function delParcela(id){
@@ -604,12 +744,20 @@ async function delParcela(id){
 }
 function renderParcelas(){
   const tbody = document.getElementById('tabelaParcelas');
-  tbody.innerHTML = DATA.parcelas.map(p=>`<tr>
+  tbody.innerHTML = DATA.parcelas.map(p=>{
+    const fim = (p.inicio && p.qtd) ? addMonths(p.inicio, p.qtd-1) : null;
+    return `<tr>
     <td>${escapeHtml(p.desc)}</td><td class="num">${fmt(p.valor)}</td><td class="center">${p.qtd}x</td>
-    <td class="center"><button class="btn ghost" onclick="delParcela('${p.id}')">Excluir</button></td></tr>`).join('');
+    <td class="center">${p.inicio? mesLabel(p.inicio):'—'}</td>
+    <td class="center">${fim? mesLabel(fim):'—'}</td>
+    <td class="center"><button class="btn ghost" onclick="delParcela('${p.id}')">Excluir</button></td></tr>`;
+  }).join('');
   document.getElementById('parcelasEmpty').style.display = DATA.parcelas.length? 'none':'block';
 }
-function totalParcelasMes(){ return DATA.parcelas.reduce((s,p)=> s + (p.qtd>0? p.valor:0), 0); }
+function totalParcelasMes(mesISO){
+  mesISO = mesISO || selectedMonth;
+  return DATA.parcelas.filter(p=>parcelaAtivaNoMes(p, mesISO)).reduce((s,p)=> s + p.valor, 0);
+}
 
 /* CUSTOS */
 async function addCusto(){
@@ -670,7 +818,7 @@ function renderTabelaPrecos(){
 }
 
 /* MARGEM MINIMA */
-function totalSaidasRegistradas(){ return DATA.saidas.reduce((s,e)=>s+e.valor,0); }
+function totalSaidasRegistradas(){ return saidasDoMes().reduce((s,e)=>s+e.valor,0); }
 
 function renderMinimaProdutoSelect(){
   const sel = document.getElementById('minimaProduto');
@@ -720,8 +868,10 @@ function calcMinima(){
 
 /* RESUMO */
 function renderResumo(){
-  const totalEntradas = DATA.entradas.reduce((s,e)=>s+e.valor,0);
-  const totalSaidas = DATA.saidas.reduce((s,e)=>s+e.valor,0);
+  const listaEntradas = entradasDoMes();
+  const listaSaidas = saidasDoMes();
+  const totalEntradas = listaEntradas.reduce((s,e)=>s+e.valor,0);
+  const totalSaidas = listaSaidas.reduce((s,e)=>s+e.valor,0);
   const totalParcelas = totalParcelasMes();
   const saldo = totalEntradas - totalSaidas - totalParcelas;
   document.getElementById('sumEntradas').textContent = fmt(totalEntradas);
@@ -731,11 +881,47 @@ function renderResumo(){
 
   const cats = ['insumo','embalagem','utensilio','geral'];
   const rows = cats.map(cat=>{
-    const total = DATA.saidas.filter(s=>s.categoria===cat).reduce((s,e)=>s+e.valor,0);
+    const total = listaSaidas.filter(s=>s.categoria===cat).reduce((s,e)=>s+e.valor,0);
     return `<tr><td><span class="pill ${cat}">${labelCat(cat)}</span></td><td class="num">${fmt(total)}</td></tr>`;
   }).join('');
   document.getElementById('resumoCategorias').innerHTML = rows + `<tr><td><strong>Parcelas mensais</strong></td><td class="num"><strong>${fmt(totalParcelas)}</strong></td></tr>`;
   calcMinima();
+}
+
+/* HISTORICO */
+function renderHistorico(){
+  const meses = coletarMesesConhecidos().filter(m => m <= currentMonthISO()).sort().reverse();
+  const tbody = document.getElementById('tabelaHistorico');
+  const linhas = meses.map(mes=>{
+    const entradasMes = DATA.entradas.filter(e=> e.data.slice(0,7)===mes);
+    const saidasMes = DATA.saidas.filter(s=> s.data.slice(0,7)===mes);
+    const totalEntradas = entradasMes.reduce((s,e)=>s+e.valor,0);
+    const totalSaidas = saidasMes.reduce((s,e)=>s+e.valor,0) + totalParcelasMes(mes);
+
+    const vendas = entradasMes.filter(e=>e.produtoId && e.qtd);
+    const qtdVendida = vendas.reduce((s,e)=>s+e.qtd,0);
+    const porProduto = {};
+    vendas.forEach(e=>{ porProduto[e.produtoId] = (porProduto[e.produtoId]||0) + e.qtd; });
+    let produtoTop = '—';
+    let maxQtd = 0;
+    Object.keys(porProduto).forEach(pid=>{
+      if(porProduto[pid] > maxQtd){ maxQtd = porProduto[pid]; produtoTop = pid; }
+    });
+    if(produtoTop !== '—'){
+      const prod = DATA.custos.find(c=>c.id===produtoTop);
+      produtoTop = prod ? `${prod.nome} (${maxQtd} un.)` : '—';
+    }
+
+    return `<tr>
+      <td><strong>${mesLabel(mes)}</strong></td>
+      <td class="num">${fmt(totalEntradas)}</td>
+      <td class="num">${fmt(totalSaidas)}</td>
+      <td class="center">${qtdVendida || '—'}</td>
+      <td>${escapeHtml(produtoTop)}</td>
+    </tr>`;
+  }).join('');
+  tbody.innerHTML = linhas;
+  document.getElementById('historicoEmpty').style.display = meses.length? 'none':'block';
 }
 
 function fmtDate(iso){
@@ -748,6 +934,7 @@ function escapeHtml(s){
 }
 
 function renderAll(){
+  renderEntradaProdutoSelect();
   renderEntradas();
   renderSaidas();
   renderParcelas();
@@ -756,6 +943,7 @@ function renderAll(){
   renderMinimaProdutoSelect();
   renderResumo();
   calcMinima();
+  if(document.getElementById('view-historico').classList.contains('active')) renderHistorico();
 }
 </script>
 </body>
