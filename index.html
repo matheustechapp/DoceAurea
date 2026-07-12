@@ -267,10 +267,13 @@ td.center{text-align:center;}
   padding:3px 9px;
   border-radius:100px;
 }
-.pill.insumo{background:#F3E3C7; color:#8A5A1E;}
+.pill.materia_prima{background:#F3E3C7; color:#8A5A1E;}
 .pill.embalagem{background:#E3E9DD; color:#4C6B3C;}
-.pill.utensilio{background:#E0DCEC; color:#4E3C7A;}
+.pill.bases_recheios{background:#E0DCEC; color:#4E3C7A;}
+.pill.equipamentos{background:#D9E6EE; color:#2E5D78;}
+.pill.mao_de_obra{background:#F0E4D3; color:#8A5F2E;}
 .pill.geral{background:#F0DEE4; color:#8C3C5A;}
+.pill.outros{background:#EAE6DD; color:#6B5D45;}
 
 .empty{color:#B49A78; font-size:13px; padding:14px 0; text-align:center;}
 
@@ -328,6 +331,49 @@ td.center{text-align:center;}
 .edit-actions{display:flex; gap:6px; justify-content:center;}
 button.btn.small{padding:6px 12px; font-size:12.5px;}
 
+.receita-card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  margin-bottom:16px;
+}
+.receita-card .receita-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+  margin-bottom:12px;
+  flex-wrap:wrap;
+}
+.receita-card .receita-titulo{
+  font-family:'Fraunces',serif;
+  font-size:18px;
+  font-weight:600;
+}
+.receita-card .receita-meta{font-size:12.5px; color:#9A7C55; margin-top:2px;}
+.receita-total{
+  text-align:right;
+  font-family:'DM Mono',monospace;
+  font-weight:600;
+  color:var(--plum);
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid var(--line);
+}
+.receita-preco-linha{display:flex; justify-content:space-between; font-size:13.5px; padding:4px 0;}
+.receita-preco-linha strong{color:var(--plum);}
+
+.tag-margem{
+  display:inline-block;
+  font-size:11.5px;
+  font-weight:700;
+  padding:4px 11px;
+  border-radius:100px;
+}
+.tag-margem.ok{background:#DCEEE0; color:var(--green);}
+.tag-margem.baixa{background:#F7DEDA; color:var(--red);}
+
 @media (max-width:900px){
   .app.visible{flex-direction:column;}
   .sidebar{width:100%; flex-direction:row; overflow-x:auto; align-items:center;}
@@ -350,11 +396,16 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
       <button data-view="historico"><span class="tag">02</span> Histórico</button>
       <button data-view="entradas"><span class="tag">03</span> Entradas</button>
       <button data-view="saidas"><span class="tag">04</span> Saídas</button>
-      <button data-view="parcelas"><span class="tag">05</span> Parcelas mensais</button>
-      <button data-view="custos"><span class="tag">06</span> Custo dos produtos</button>
-      <button data-view="clientes"><span class="tag">07</span> Clientes</button>
-      <button data-view="precos"><span class="tag">08</span> Preço com margem</button>
-      <button data-view="minima"><span class="tag">09</span> Margem mínima</button>
+      <button data-view="gastosfixos"><span class="tag">05</span> Gastos Fixos</button>
+      <button data-view="parcelas"><span class="tag">06</span> Parcelas mensais</button>
+      <button data-view="itens"><span class="tag">07</span> Itens (insumos)</button>
+      <button data-view="massas"><span class="tag">08</span> Massas</button>
+      <button data-view="recheios"><span class="tag">09</span> Recheios</button>
+      <button data-view="produtoreceita"><span class="tag">10</span> Produtos (receita)</button>
+      <button data-view="custos"><span class="tag">11</span> Custo dos produtos</button>
+      <button data-view="clientes"><span class="tag">12</span> Clientes</button>
+      <button data-view="precos"><span class="tag">13</span> Preço com margem</button>
+      <button data-view="minima"><span class="tag">14</span> Margem mínima</button>
     </div>
     <div class="sidebar-footer">Doce Áurea · dados salvos no Supabase</div>
   </div>
@@ -442,15 +493,16 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
     <!-- SAIDAS -->
     <div class="view" id="view-saidas">
       <h1>O que saiu</h1>
-      <p class="subtitle">Insumo, embalagem, utensílios e gastos gerais — tudo em um só lugar, filtrável por categoria.</p>
+      <p class="subtitle">Matéria-prima, embalagem, bases e recheios, equipamentos e gastos gerais — tudo em um só lugar, filtrável por categoria.</p>
       <div class="panel">
         <div class="form-row">
           <div class="field"><label>Data</label><input type="date" id="saidaData"></div>
           <div class="field"><label>Categoria</label>
             <select id="saidaCategoria">
-              <option value="insumo">Insumo</option>
+              <option value="materia_prima">Matéria-prima</option>
               <option value="embalagem">Embalagem</option>
-              <option value="utensilio">Utensílio</option>
+              <option value="bases_recheios">Bases e Recheios</option>
+              <option value="equipamentos">Equipamentos</option>
               <option value="geral">Geral</option>
             </select>
           </div>
@@ -462,9 +514,10 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
           <div class="field"><label>Filtrar por categoria</label>
             <select id="saidaFiltro" onchange="renderSaidas()">
               <option value="todas">Todas</option>
-              <option value="insumo">Insumo</option>
+              <option value="materia_prima">Matéria-prima</option>
               <option value="embalagem">Embalagem</option>
-              <option value="utensilio">Utensílio</option>
+              <option value="bases_recheios">Bases e Recheios</option>
+              <option value="equipamentos">Equipamentos</option>
               <option value="geral">Geral</option>
             </select>
           </div>
@@ -474,6 +527,36 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
           <tbody id="tabelaSaidas"></tbody>
         </table>
         <div class="empty" id="saidasEmpty">Nenhuma saída registrada ainda.</div>
+      </div>
+    </div>
+
+    <!-- GASTOS FIXOS -->
+    <div class="view" id="view-gastosfixos">
+      <h1>Gastos fixos mensais</h1>
+      <p class="subtitle">Sua base de custos fixos do mês — o valor de cada item vale até você mudar (não é um lançamento por data).</p>
+      <div class="panel">
+        <table>
+          <thead><tr><th>Item</th><th style="text-align:right">Valor mensal</th><th></th></tr></thead>
+          <tbody id="tabelaGastosFixos"></tbody>
+        </table>
+        <div class="form-row" style="margin-top:14px;">
+          <div class="field grow"><label>Novo item</label><input type="text" id="gastoFixoNome" placeholder="Ex: Assinatura de embalagens personalizadas"></div>
+          <div class="field"><label>Valor mensal (R$)</label><input type="number" step="0.01" id="gastoFixoValor" placeholder="0,00"></div>
+          <button class="btn gold" onclick="addGastoFixo()">Adicionar</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="grid-cards" style="grid-template-columns:repeat(3,1fr);">
+          <div class="card out"><div class="label">Total gastos fixos</div><div class="value" id="gfTotal">R$ 0,00</div></div>
+          <div class="card in"><div class="label">Receita bruta média</div><div class="value" id="gfReceita">R$ 0,00</div></div>
+          <div class="card balance"><div class="label">Alíquota gasto fixo</div><div class="value" id="gfAliquota">0%</div></div>
+        </div>
+        <div class="form-row">
+          <div class="field grow"><label>Receita bruta média (R$) — editável, se não preencher usamos a média do histórico</label>
+            <input type="number" step="0.01" id="gfReceitaInput" oninput="gfReceitaEditada=true; renderGastosFixosResumo();">
+          </div>
+        </div>
+        <p class="help">Se não tiver receita bruta ainda, mantenha a alíquota em torno de 30% como referência inicial.</p>
       </div>
     </div>
 
@@ -495,6 +578,155 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
         </table>
         <div class="empty" id="parcelasEmpty">Nenhuma parcela cadastrada.</div>
       </div>
+    </div>
+
+    <!-- ITENS (INSUMOS) -->
+    <div class="view" id="view-itens">
+      <h1>Itens (insumos)</h1>
+      <p class="subtitle">Cadastro de matéria-prima, embalagens, bases e recheios, equipamentos e outros — com custo unitário calculado automaticamente.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field grow"><label>Item</label><input type="text" id="itemNome" placeholder="Ex: Açúcar Refinado"></div>
+          <div class="field"><label>Categoria</label>
+            <select id="itemCategoria">
+              <option value="materia_prima">Matéria-prima</option>
+              <option value="embalagem">Embalagem</option>
+              <option value="bases_recheios">Bases e Recheios</option>
+              <option value="equipamentos">Equipamentos</option>
+              <option value="mao_de_obra">Mão de Obra</option>
+              <option value="outros">Outros</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Volume bruto</label><input type="number" step="0.01" id="itemVolume" placeholder="Ex: 1000" oninput="previewItemCustoUnitario()"></div>
+          <div class="field"><label>Unid. de medida</label>
+            <select id="itemUnidade">
+              <option value="gramas">gramas</option>
+              <option value="ml">ml</option>
+              <option value="litros">litros</option>
+              <option value="kg">kg</option>
+              <option value="unidades">unidades</option>
+              <option value="minutos">minutos</option>
+            </select>
+          </div>
+          <div class="field"><label>Custo médio (R$)</label><input type="number" step="0.01" id="itemCustoMedio" placeholder="Preço pago no total" oninput="previewItemCustoUnitario()"></div>
+          <div class="field"><label>Fator de perda (%)</label><input type="number" step="0.1" id="itemFatorPerda" value="0" oninput="previewItemCustoUnitario()"></div>
+          <button class="btn gold" onclick="addItem()">Adicionar</button>
+        </div>
+        <div class="help" id="itemPreview">Custo unitário = Custo médio ÷ Volume bruto ÷ (1 − Fator de perda).</div>
+        <div class="form-row" style="margin-bottom:6px;">
+          <div class="field"><label>Filtrar por categoria</label>
+            <select id="itemFiltro" onchange="renderItens()">
+              <option value="todas">Todas</option>
+              <option value="materia_prima">Matéria-prima</option>
+              <option value="embalagem">Embalagem</option>
+              <option value="bases_recheios">Bases e Recheios</option>
+              <option value="equipamentos">Equipamentos</option>
+              <option value="mao_de_obra">Mão de Obra</option>
+              <option value="outros">Outros</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead><tr>
+            <th>Item</th><th>Categoria</th><th style="text-align:right">Volume bruto</th><th>Un.</th>
+            <th style="text-align:right">Custo médio</th><th style="text-align:right">Custo unitário</th>
+            <th style="text-align:center">Perda</th><th>Atualizado em</th><th></th>
+          </tr></thead>
+          <tbody id="tabelaItens"></tbody>
+        </table>
+        <div class="empty" id="itensEmpty">Nenhum item cadastrado.</div>
+      </div>
+    </div>
+
+    <!-- MASSAS -->
+    <div class="view" id="view-massas">
+      <h1>Massas</h1>
+      <p class="subtitle">Cadastre a receita da massa — os itens usados puxam custo automaticamente do cadastro de Itens.</p>
+      <div class="panel">
+        <h3>Nova massa</h3>
+        <div class="form-row">
+          <div class="field grow"><label>Título</label><input type="text" id="novaReceitaNome-massa" placeholder="Ex: Massa Amanteigada - 24cm"></div>
+          <div class="field grow"><label>Classificação</label><input type="text" id="novaReceitaClassificacao-massa" placeholder="Ex: bolos"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Rendimento</label><input type="number" step="0.01" id="novaReceitaRendimento-massa" placeholder="Ex: 1"></div>
+          <div class="field"><label>Unidade do rendimento</label><input type="text" id="novaReceitaUnidRend-massa" placeholder="Ex: unidades" value="unidades"></div>
+          <div class="field"><label>Peso total (gramas)</label><input type="number" step="0.01" id="novaReceitaPeso-massa" placeholder="Ex: 1200"></div>
+          <button class="btn gold" onclick="addReceita('massa')">Criar massa</button>
+        </div>
+      </div>
+      <div id="listaReceitas-massa"></div>
+    </div>
+
+    <!-- RECHEIOS -->
+    <div class="view" id="view-recheios">
+      <h1>Recheios</h1>
+      <p class="subtitle">Cadastre a receita do recheio — os itens usados puxam custo automaticamente do cadastro de Itens.</p>
+      <div class="panel">
+        <h3>Novo recheio</h3>
+        <div class="form-row">
+          <div class="field grow"><label>Título</label><input type="text" id="novaReceitaNome-recheio" placeholder="Ex: Creme Biscoff"></div>
+          <div class="field grow"><label>Classificação</label><input type="text" id="novaReceitaClassificacao-recheio" placeholder="Ex: recheios"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Rendimento</label><input type="number" step="0.01" id="novaReceitaRendimento-recheio" placeholder="Ex: 1"></div>
+          <div class="field"><label>Unidade do rendimento</label><input type="text" id="novaReceitaUnidRend-recheio" placeholder="Ex: unidades" value="unidades"></div>
+          <div class="field"><label>Peso total (gramas)</label><input type="number" step="0.01" id="novaReceitaPeso-recheio" placeholder="Ex: 500"></div>
+          <button class="btn gold" onclick="addReceita('recheio')">Criar recheio</button>
+        </div>
+      </div>
+      <div id="listaReceitas-recheio"></div>
+    </div>
+
+    <!-- PRODUTOS (RECEITA COMPLETA) -->
+    <div class="view" id="view-produtoreceita">
+      <h1>Produtos (receita completa)</h1>
+      <p class="subtitle">Monte o produto final a partir de massas, recheios e itens — preço de venda e margens calculados automaticamente.</p>
+
+      <div class="panel">
+        <h3>Configurações gerais</h3>
+        <p class="help">Valem para todos os produtos — usadas no cálculo do preço iFood e na tag de margem.</p>
+        <div class="form-row">
+          <div class="field"><label>Margem mínima aceitável (%)</label><input type="number" step="0.1" id="cfgMargemMinima" oninput="saveConfiguracoes()"></div>
+          <div class="field"><label>Taxa iFood (%)</label><input type="number" step="0.1" id="cfgTaxaIfood" oninput="saveConfiguracoes()"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Resumo de preços</h2>
+        <table>
+          <thead><tr>
+            <th>Produto</th>
+            <th style="text-align:right">Preço sugerido</th>
+            <th style="text-align:right">Preço iFood</th>
+            <th style="text-align:right">Preço de venda</th>
+            <th style="text-align:center">Margem</th>
+          </tr></thead>
+          <tbody id="tabelaResumoPrecos"></tbody>
+        </table>
+        <div class="empty" id="resumoPrecosEmpty">Cadastre um produto abaixo para ver o resumo.</div>
+      </div>
+
+      <div class="panel">
+        <h3>Novo produto</h3>
+        <div class="form-row">
+          <div class="field grow"><label>Título</label><input type="text" id="novoProdRecNome" placeholder="Ex: Biscoff Cookies"></div>
+          <div class="field grow"><label>Classificação</label><input type="text" id="novoProdRecClassificacao" placeholder="Ex: Cookies"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Rendimento</label><input type="number" step="0.01" id="novoProdRecRendimento" placeholder="Ex: 7"></div>
+          <div class="field"><label>Unidade do rendimento</label><input type="text" id="novoProdRecUnidRend" placeholder="Ex: unidades" value="unidades"></div>
+          <div class="field"><label>Peso total (gramas)</label><input type="number" step="0.01" id="novoProdRecPeso" placeholder="Ex: 495,5"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Alíquota de custeio (%)</label><input type="number" step="0.1" id="novoProdRecAliquota" placeholder="Auto (Gastos Fixos)"></div>
+          <div class="field"><label>Margem de lucro (%)</label><input type="number" step="0.1" id="novoProdRecMargem" placeholder="Ex: 30"></div>
+          <button class="btn gold" onclick="addProdutoReceita()">Criar produto</button>
+        </div>
+      </div>
+      <div id="listaProdutosReceita"></div>
     </div>
 
     <!-- CUSTOS -->
@@ -563,9 +795,10 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
       <p class="subtitle">Com base nos gastos do mês selecionado acima, descubra quantas unidades de cada produto você precisa vender para pagar as contas.</p>
       <div class="panel">
         <h3>Gastos do mês selecionado</h3>
-        <p class="help">Somamos automaticamente as saídas (insumo, embalagem, utensílio, geral) e as parcelas ativas nesse mês. Ajuste o valor abaixo se quiser simular um cenário diferente.</p>
+        <p class="help">Somamos automaticamente as saídas (matéria-prima, embalagem, bases e recheios, equipamentos, geral), os gastos fixos mensais e as parcelas ativas nesse mês. Ajuste o valor abaixo se quiser simular um cenário diferente.</p>
         <div class="form-row">
           <div class="field"><label>Saídas registradas (automático)</label><input type="text" id="minimaSaidasAuto" disabled></div>
+          <div class="field"><label>Gastos fixos (automático)</label><input type="text" id="minimaGastosFixosAuto" disabled></div>
           <div class="field"><label>Parcelas do mês (automático)</label><input type="text" id="minimaParcelasAuto" disabled></div>
           <div class="field grow"><label>Total de gastos do mês (R$) — editável</label><input type="number" step="0.01" id="minimaGastos" oninput="minimaGastosEditadoManualmente=true; calcMinima();"></div>
         </div>
@@ -592,26 +825,51 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-let DATA = { entradas: [], saidas: [], parcelas: [], custos: [], clientes: [] };
+let DATA = { entradas: [], saidas: [], parcelas: [], custos: [], clientes: [], gastosFixos: [], itens: [], receitas: [], receitaItens: [], produtosReceita: [], produtoLinhas: [], config: { margemMinima: 20, taxaIfood: 27 } };
 let minimaGastosEditadoManualmente = false;
+let gfReceitaEditada = false;
 let selectedMonth = new Date().toISOString().slice(0,7); // 'YYYY-MM'
 
 loadAll();
 
 /* ===================== CARREGAR / SALVAR ===================== */
 async function loadAll(){
-  const [e, s, p, c, cl] = await Promise.all([
+  const [e, s, p, c, cl, gf, it, rec, ri, pr, pl, cfg] = await Promise.all([
     sb.from('entradas').select('*').order('data', {ascending:false}),
     sb.from('saidas').select('*').order('data', {ascending:false}),
     sb.from('parcelas').select('*').order('created_at', {ascending:true}),
     sb.from('custos').select('*').order('created_at', {ascending:true}),
     sb.from('clientes').select('*').order('nome', {ascending:true}),
+    sb.from('gastos_fixos').select('*').order('ordem', {ascending:true}),
+    sb.from('itens').select('*').order('nome', {ascending:true}),
+    sb.from('receitas').select('*').order('created_at', {ascending:true}),
+    sb.from('receita_itens').select('*'),
+    sb.from('produtos_receita').select('*').order('created_at', {ascending:true}),
+    sb.from('produto_linhas').select('*'),
+    sb.from('configuracoes').select('*').limit(1),
   ]);
   DATA.entradas = (e.data||[]).map(x=>({id:x.id, data:x.data, desc:x.descricao, valor:Number(x.valor), produtoId:x.produto_id||null, qtd:x.quantidade||null, clienteId:x.cliente_id||null}));
   DATA.saidas = (s.data||[]).map(x=>({id:x.id, data:x.data, categoria:x.categoria, desc:x.descricao, valor:Number(x.valor)}));
   DATA.parcelas = (p.data||[]).map(x=>({id:x.id, desc:x.descricao, valor:Number(x.valor), qtd:x.qtd, inicio:(x.data_inicio||'').slice(0,7)}));
   DATA.custos = (c.data||[]).map(x=>({id:x.id, nome:x.nome, valor:Number(x.valor), margem:Number(x.margem)}));
   DATA.clientes = (cl.data||[]).map(x=>({id:x.id, nome:x.nome, telefone:x.telefone||'', obs:x.observacao||''}));
+  DATA.gastosFixos = (gf.data||[]).map(x=>({id:x.id, nome:x.nome, valor:Number(x.valor), ordem:x.ordem||0}));
+  DATA.itens = (it.data||[]).map(x=>({id:x.id, nome:x.nome, categoria:x.categoria, volume:Number(x.volume_bruto), unidade:x.unidade_medida, custoMedio:Number(x.custo_medio), fatorPerda:Number(x.fator_perda||0), atualizado:x.atualizado_em}));
+  DATA.receitas = (rec.data||[]).map(x=>({id:x.id, tipo:x.tipo, nome:x.nome, classificacao:x.classificacao||'', rendimento:Number(x.rendimento)||0, unidRend:x.unidade_rendimento||'unidades', peso:Number(x.peso_total)||0, atualizado:x.atualizado_em}));
+  DATA.receitaItens = (ri.data||[]).map(x=>({id:x.id, receitaId:x.receita_id, itemId:x.item_id, quantidade:Number(x.quantidade)}));
+  DATA.produtosReceita = (pr.data||[]).map(x=>({id:x.id, nome:x.nome, classificacao:x.classificacao||'', rendimento:Number(x.rendimento)||0, unidRend:x.unidade_rendimento||'unidades', peso:Number(x.peso_total)||0, aliquota:Number(x.aliquota_custeio)||0, margem:Number(x.margem_lucro)||0, atualizado:x.atualizado_em}));
+  DATA.produtoLinhas = (pl.data||[]).map(x=>({id:x.id, produtoId:x.produto_id, receitaId:x.receita_id||null, itemId:x.item_id||null, quantidade:Number(x.quantidade)}));
+  if(cfg.data && cfg.data.length){
+    DATA.config = { id: cfg.data[0].id, margemMinima: Number(cfg.data[0].margem_minima), taxaIfood: Number(cfg.data[0].taxa_ifood) };
+  } else {
+    const { data: novoCfg } = await sb.from('configuracoes').insert({ margem_minima: 20, taxa_ifood: 27 }).select();
+    if(novoCfg && novoCfg.length) DATA.config = { id: novoCfg[0].id, margemMinima: Number(novoCfg[0].margem_minima), taxaIfood: Number(novoCfg[0].taxa_ifood) };
+  }
+  if(DATA.gastosFixos.length === 0){
+    await garantirGastosFixosPadrao();
+    const { data: gfSeed } = await sb.from('gastos_fixos').select('*').order('ordem', {ascending:true});
+    DATA.gastosFixos = (gfSeed||[]).map(x=>({id:x.id, nome:x.nome, valor:Number(x.valor), ordem:x.ordem||0}));
+  }
   renderMesGlobal();
   renderAll();
 }
@@ -877,9 +1135,10 @@ function renderSaidas(){
         <td><input type="date" class="edit-input" id="edSaidaData-${s.id}" value="${s.data}"></td>
         <td>
           <select class="edit-input" id="edSaidaCategoria-${s.id}">
-            <option value="insumo" ${s.categoria==='insumo'?'selected':''}>Insumo</option>
+            <option value="materia_prima" ${s.categoria==='materia_prima'?'selected':''}>Matéria-prima</option>
             <option value="embalagem" ${s.categoria==='embalagem'?'selected':''}>Embalagem</option>
-            <option value="utensilio" ${s.categoria==='utensilio'?'selected':''}>Utensílio</option>
+            <option value="bases_recheios" ${s.categoria==='bases_recheios'?'selected':''}>Bases e Recheios</option>
+            <option value="equipamentos" ${s.categoria==='equipamentos'?'selected':''}>Equipamentos</option>
             <option value="geral" ${s.categoria==='geral'?'selected':''}>Geral</option>
           </select>
         </td>
@@ -913,7 +1172,7 @@ async function saveSaida(id){
   editSaidaId = null;
   await loadAll();
 }
-function labelCat(c){ return {insumo:'Insumo', embalagem:'Embalagem', utensilio:'Utensílio', geral:'Geral'}[c] || c; }
+function labelCat(c){ return {materia_prima:'Matéria-prima', embalagem:'Embalagem', bases_recheios:'Bases e Recheios', equipamentos:'Equipamentos', geral:'Geral'}[c] || c; }
 
 /* PARCELAS */
 async function addParcela(){
@@ -977,6 +1236,480 @@ async function saveParcela(id){
 function totalParcelasMes(mesISO){
   mesISO = mesISO || selectedMonth;
   return DATA.parcelas.filter(p=>parcelaAtivaNoMes(p, mesISO)).reduce((s,p)=> s + p.valor, 0);
+}
+
+/* GASTOS FIXOS */
+const GASTOS_FIXOS_PADRAO = [
+  'Energia elétrica','Aluguel','Água','Colaboradores','Gás','Contador','Marketing','Sistemas',
+  'Telefone','Internet','Pró-labore','Mensal motoboy','Mensalidade iFood','Mat. de Limpeza',
+  'Mat. de Escritório','Gastos Extras','Gastos Extras','Gastos Extras'
+];
+let editGastoFixoId = null;
+async function garantirGastosFixosPadrao(){
+  if(DATA.gastosFixos.length > 0) return;
+  const rows = GASTOS_FIXOS_PADRAO.map((nome, i)=>({ nome, valor: 0, ordem: i }));
+  await sb.from('gastos_fixos').insert(rows);
+}
+async function addGastoFixo(){
+  const nome = document.getElementById('gastoFixoNome').value.trim();
+  const valor = parseFloat(document.getElementById('gastoFixoValor').value) || 0;
+  if(!nome) return;
+  const ordem = DATA.gastosFixos.length;
+  const { error } = await sb.from('gastos_fixos').insert({ nome, valor, ordem });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('gastoFixoNome').value='';
+  document.getElementById('gastoFixoValor').value='';
+  await loadAll();
+}
+async function delGastoFixo(id){
+  await sb.from('gastos_fixos').delete().eq('id', id);
+  await loadAll();
+}
+async function saveGastoFixo(id){
+  const nome = document.getElementById(`edGfNome-${id}`).value.trim();
+  const valor = parseFloat(document.getElementById(`edGfValor-${id}`).value) || 0;
+  if(!nome) return;
+  const { error } = await sb.from('gastos_fixos').update({ nome, valor }).eq('id', id);
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  editGastoFixoId = null;
+  await loadAll();
+}
+function totalGastosFixos(){ return DATA.gastosFixos.reduce((s,g)=>s+g.valor,0); }
+function receitaBrutaMedia(){
+  const meses = coletarMesesConhecidos().filter(m=>m < currentMonthISO());
+  if(!meses.length) return 0;
+  const totais = meses.map(m => DATA.entradas.filter(e=>e.data.slice(0,7)===m).reduce((s,e)=>s+e.valor,0));
+  return totais.reduce((s,v)=>s+v,0) / totais.length;
+}
+function renderGastosFixos(){
+  const tbody = document.getElementById('tabelaGastosFixos');
+  tbody.innerHTML = DATA.gastosFixos.map(g=>{
+    if(g.id === editGastoFixoId){
+      return `<tr>
+        <td><input type="text" class="edit-input" id="edGfNome-${g.id}" value="${escapeHtml(g.nome)}"></td>
+        <td><input type="number" step="0.01" class="edit-input" id="edGfValor-${g.id}" value="${g.valor}"></td>
+        <td class="edit-actions">
+          <button class="btn gold small" onclick="saveGastoFixo('${g.id}')">Salvar</button>
+          <button class="btn ghost small" onclick="editGastoFixoId=null; renderGastosFixos();">Cancelar</button>
+        </td>
+      </tr>`;
+    }
+    return `<tr>
+    <td>${escapeHtml(g.nome)}</td><td class="num">${fmt(g.valor)}</td>
+    <td class="edit-actions">
+      <button class="btn ghost small" onclick="editGastoFixoId='${g.id}'; renderGastosFixos();">Editar</button>
+      <button class="btn ghost small" onclick="delGastoFixo('${g.id}')">Excluir</button>
+    </td></tr>`;
+  }).join('');
+  const totalRow = `<tr><td><strong>TOTAL GASTOS FIXOS</strong></td><td class="num"><strong>${fmt(totalGastosFixos())}</strong></td><td></td></tr>`;
+  tbody.innerHTML += totalRow;
+  renderGastosFixosResumo();
+}
+function renderGastosFixosResumo(){
+  const total = totalGastosFixos();
+  const inputReceita = document.getElementById('gfReceitaInput');
+  if(!gfReceitaEditada){
+    inputReceita.value = receitaBrutaMedia().toFixed(2);
+  }
+  const receita = parseFloat(inputReceita.value) || 0;
+  const aliquota = receita > 0 ? (total / receita * 100) : 0;
+  document.getElementById('gfTotal').textContent = fmt(total);
+  document.getElementById('gfReceita').textContent = fmt(receita);
+  document.getElementById('gfAliquota').textContent = aliquota.toFixed(1) + '%';
+}
+
+/* ITENS (INSUMOS) */
+let editItemId = null;
+function calcularCustoUnitario(volume, custoMedio, fatorPerda){
+  if(!volume) return 0;
+  const perda = (fatorPerda||0)/100;
+  if(perda >= 1) return 0;
+  return (custoMedio / volume) / (1 - perda);
+}
+function previewItemCustoUnitario(){
+  const volume = parseFloat(document.getElementById('itemVolume').value);
+  const custoMedio = parseFloat(document.getElementById('itemCustoMedio').value);
+  const fatorPerda = parseFloat(document.getElementById('itemFatorPerda').value) || 0;
+  if(!volume || isNaN(custoMedio)){
+    document.getElementById('itemPreview').textContent = 'Custo unitário = Custo médio ÷ Volume bruto ÷ (1 − Fator de perda).';
+    return;
+  }
+  const cu = calcularCustoUnitario(volume, custoMedio, fatorPerda);
+  document.getElementById('itemPreview').textContent = `Custo unitário calculado: ${fmt(cu)} por ${document.getElementById('itemUnidade').value}`;
+}
+async function addItem(){
+  const nome = document.getElementById('itemNome').value.trim();
+  const categoria = document.getElementById('itemCategoria').value;
+  const volume = parseFloat(document.getElementById('itemVolume').value);
+  const unidade = document.getElementById('itemUnidade').value;
+  const custoMedio = parseFloat(document.getElementById('itemCustoMedio').value);
+  const fatorPerda = parseFloat(document.getElementById('itemFatorPerda').value) || 0;
+  if(!nome || isNaN(volume) || isNaN(custoMedio)) return;
+  const { error } = await sb.from('itens').insert({
+    nome, categoria, volume_bruto: volume, unidade_medida: unidade,
+    custo_medio: custoMedio, fator_perda: fatorPerda, atualizado_em: todayISO()
+  });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('itemNome').value='';
+  document.getElementById('itemVolume').value='';
+  document.getElementById('itemCustoMedio').value='';
+  document.getElementById('itemFatorPerda').value='0';
+  document.getElementById('itemPreview').textContent = 'Custo unitário = Custo médio ÷ Volume bruto ÷ (1 − Fator de perda).';
+  await loadAll();
+}
+async function delItem(id){
+  await sb.from('itens').delete().eq('id', id);
+  await loadAll();
+}
+async function saveItem(id){
+  const nome = document.getElementById(`edItemNome-${id}`).value.trim();
+  const categoria = document.getElementById(`edItemCategoria-${id}`).value;
+  const volume = parseFloat(document.getElementById(`edItemVolume-${id}`).value);
+  const unidade = document.getElementById(`edItemUnidade-${id}`).value;
+  const custoMedio = parseFloat(document.getElementById(`edItemCustoMedio-${id}`).value);
+  const fatorPerda = parseFloat(document.getElementById(`edItemFatorPerda-${id}`).value) || 0;
+  if(!nome || isNaN(volume) || isNaN(custoMedio)) return;
+  const { error } = await sb.from('itens').update({
+    nome, categoria, volume_bruto: volume, unidade_medida: unidade,
+    custo_medio: custoMedio, fator_perda: fatorPerda, atualizado_em: todayISO()
+  }).eq('id', id);
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  editItemId = null;
+  await loadAll();
+}
+function labelCategoriaItem(cat){
+  return {materia_prima:'Matéria-prima', embalagem:'Embalagem', bases_recheios:'Bases e Recheios', equipamentos:'Equipamentos', mao_de_obra:'Mão de Obra', outros:'Outros'}[cat] || cat;
+}
+function renderItens(){
+  const filtro = document.getElementById('itemFiltro').value;
+  const tbody = document.getElementById('tabelaItens');
+  let list = DATA.itens;
+  if(filtro!=='todas') list = list.filter(i=>i.categoria===filtro);
+  const unidades = ['gramas','ml','litros','kg','unidades','minutos'];
+  const optsCategoria = ['materia_prima','embalagem','bases_recheios','equipamentos','mao_de_obra','outros'];
+  tbody.innerHTML = list.map(i=>{
+    const custoUnit = calcularCustoUnitario(i.volume, i.custoMedio, i.fatorPerda);
+    if(i.id === editItemId){
+      return `<tr>
+        <td><input type="text" class="edit-input" id="edItemNome-${i.id}" value="${escapeHtml(i.nome)}"></td>
+        <td><select class="edit-input" id="edItemCategoria-${i.id}">
+          ${optsCategoria.map(c=>`<option value="${c}" ${c===i.categoria?'selected':''}>${labelCategoriaItem(c)}</option>`).join('')}
+        </select></td>
+        <td><input type="number" step="0.01" class="edit-input" id="edItemVolume-${i.id}" value="${i.volume}"></td>
+        <td><select class="edit-input" id="edItemUnidade-${i.id}">
+          ${unidades.map(u=>`<option value="${u}" ${u===i.unidade?'selected':''}>${u}</option>`).join('')}
+        </select></td>
+        <td><input type="number" step="0.01" class="edit-input" id="edItemCustoMedio-${i.id}" value="${i.custoMedio}"></td>
+        <td class="num">${fmt(custoUnit)}</td>
+        <td><input type="number" step="0.1" class="edit-input" id="edItemFatorPerda-${i.id}" value="${i.fatorPerda}" style="max-width:70px"></td>
+        <td>${i.atualizado? fmtDate(i.atualizado):'—'}</td>
+        <td class="edit-actions">
+          <button class="btn gold small" onclick="saveItem('${i.id}')">Salvar</button>
+          <button class="btn ghost small" onclick="editItemId=null; renderItens();">Cancelar</button>
+        </td>
+      </tr>`;
+    }
+    return `<tr>
+    <td>${escapeHtml(i.nome)}</td>
+    <td><span class="pill ${i.categoria}">${labelCategoriaItem(i.categoria)}</span></td>
+    <td class="num">${i.volume}</td>
+    <td class="center">${i.unidade}</td>
+    <td class="num">${fmt(i.custoMedio)}</td>
+    <td class="num">${fmt(custoUnit)}</td>
+    <td class="center">${i.fatorPerda}%</td>
+    <td>${i.atualizado? fmtDate(i.atualizado):'—'}</td>
+    <td class="edit-actions">
+      <button class="btn ghost small" onclick="editItemId='${i.id}'; renderItens();">Editar</button>
+      <button class="btn ghost small" onclick="delItem('${i.id}')">Excluir</button>
+    </td></tr>`;
+  }).join('');
+  document.getElementById('itensEmpty').style.display = list.length? 'none':'block';
+}
+
+/* ===================== CONFIGURAÇÕES GERAIS ===================== */
+function renderConfiguracoes(){
+  document.getElementById('cfgMargemMinima').value = DATA.config.margemMinima;
+  document.getElementById('cfgTaxaIfood').value = DATA.config.taxaIfood;
+}
+async function saveConfiguracoes(){
+  const margemMinima = parseFloat(document.getElementById('cfgMargemMinima').value) || 0;
+  const taxaIfood = parseFloat(document.getElementById('cfgTaxaIfood').value) || 0;
+  DATA.config.margemMinima = margemMinima;
+  DATA.config.taxaIfood = taxaIfood;
+  if(DATA.config.id){
+    await sb.from('configuracoes').update({ margem_minima: margemMinima, taxa_ifood: taxaIfood }).eq('id', DATA.config.id);
+  }
+  renderResumoPrecos();
+}
+
+/* ===================== MASSAS E RECHEIOS (RECEITAS) ===================== */
+function receitasPorTipo(tipo){ return DATA.receitas.filter(r=>r.tipo===tipo); }
+function linhasDaReceita(receitaId){ return DATA.receitaItens.filter(ri=>ri.receitaId===receitaId); }
+function custoUnitarioItemObj(item){ return item ? calcularCustoUnitario(item.volume, item.custoMedio, item.fatorPerda) : 0; }
+function custoDiretoReceita(receitaId){
+  return linhasDaReceita(receitaId).reduce((soma, ri)=>{
+    const item = DATA.itens.find(i=>i.id===ri.itemId);
+    return soma + ri.quantidade * custoUnitarioItemObj(item);
+  }, 0);
+}
+function custoPorGramaReceita(receita){
+  const direto = custoDiretoReceita(receita.id);
+  return receita.peso > 0 ? direto/receita.peso : 0;
+}
+async function addReceita(tipo){
+  const nome = document.getElementById(`novaReceitaNome-${tipo}`).value.trim();
+  const classificacao = document.getElementById(`novaReceitaClassificacao-${tipo}`).value.trim();
+  const rendimento = parseFloat(document.getElementById(`novaReceitaRendimento-${tipo}`).value) || 0;
+  const unidRend = document.getElementById(`novaReceitaUnidRend-${tipo}`).value.trim() || 'unidades';
+  const peso = parseFloat(document.getElementById(`novaReceitaPeso-${tipo}`).value) || 0;
+  if(!nome) return;
+  const { error } = await sb.from('receitas').insert({
+    tipo, nome, classificacao, rendimento, unidade_rendimento: unidRend, peso_total: peso, atualizado_em: todayISO()
+  });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById(`novaReceitaNome-${tipo}`).value='';
+  document.getElementById(`novaReceitaClassificacao-${tipo}`).value='';
+  document.getElementById(`novaReceitaRendimento-${tipo}`).value='';
+  document.getElementById(`novaReceitaPeso-${tipo}`).value='';
+  await loadAll();
+}
+async function delReceita(id){
+  await sb.from('receitas').delete().eq('id', id);
+  await loadAll();
+}
+async function addLinhaReceita(receitaId, tipo){
+  const sel = document.getElementById(`linhaItemSel-${receitaId}`);
+  const itemId = sel.value;
+  const qtd = parseFloat(document.getElementById(`linhaItemQtd-${receitaId}`).value);
+  if(!itemId || isNaN(qtd)) return;
+  const { error } = await sb.from('receita_itens').insert({ receita_id: receitaId, item_id: itemId, quantidade: qtd });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  await loadAll();
+}
+async function delLinhaReceita(id){
+  await sb.from('receita_itens').delete().eq('id', id);
+  await loadAll();
+}
+function renderReceitas(tipo){
+  const container = document.getElementById(`listaReceitas-${tipo}`);
+  const lista = receitasPorTipo(tipo);
+  if(!lista.length){
+    container.innerHTML = `<div class="empty">Nenhuma ${tipo==='massa'?'massa':'recheio'} cadastrada ainda.</div>`;
+    return;
+  }
+  const optsItens = DATA.itens.map(i=>`<option value="${i.id}">${escapeHtml(i.nome)} (${labelCategoriaItem(i.categoria)})</option>`).join('');
+  container.innerHTML = lista.map(r=>{
+    const linhas = linhasDaReceita(r.id);
+    const linhasHtml = linhas.map(ri=>{
+      const item = DATA.itens.find(i=>i.id===ri.itemId);
+      const custoUnit = custoUnitarioItemObj(item);
+      const custoTotal = custoUnit * ri.quantidade;
+      return `<tr>
+        <td>${item? escapeHtml(item.nome) : '(item removido)'}</td>
+        <td><span class="pill ${item?item.categoria:'outros'}">${item? labelCategoriaItem(item.categoria):'—'}</span></td>
+        <td class="num">${ri.quantidade}</td>
+        <td class="center">${item? item.unidade : '—'}</td>
+        <td class="num">${fmt(custoUnit)}</td>
+        <td class="num">${fmt(custoTotal)}</td>
+        <td class="center"><button class="btn ghost small" onclick="delLinhaReceita('${ri.id}')">Excluir</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="7" class="empty">Nenhum item adicionado ainda.</td></tr>';
+    const custoDireto = custoDiretoReceita(r.id);
+    return `<div class="receita-card">
+      <div class="receita-header">
+        <div>
+          <div class="receita-titulo">${escapeHtml(r.nome)}</div>
+          <div class="receita-meta">${escapeHtml(r.classificacao||'—')} · Rendimento: ${r.rendimento} ${escapeHtml(r.unidRend)} · Peso total: ${r.peso}g · Atualizado em ${r.atualizado? fmtDate(r.atualizado):'—'}</div>
+        </div>
+        <button class="btn ghost small" onclick="delReceita('${r.id}')">Excluir ${tipo}</button>
+      </div>
+      <table>
+        <thead><tr><th>Item</th><th>Categoria</th><th style="text-align:right">Qtd.</th><th>Un.</th><th style="text-align:right">Custo Unit.</th><th style="text-align:right">Custo Total</th><th></th></tr></thead>
+        <tbody>${linhasHtml}</tbody>
+      </table>
+      <div class="form-row" style="margin-top:12px; margin-bottom:0;">
+        <div class="field grow"><label>Adicionar item</label>
+          <select class="edit-input" id="linhaItemSel-${r.id}"><option value="">— Selecione —</option>${optsItens}</select>
+        </div>
+        <div class="field"><label>Quantidade</label><input type="number" step="0.01" class="edit-input" id="linhaItemQtd-${r.id}" style="max-width:100px"></div>
+        <button class="btn gold small" onclick="addLinhaReceita('${r.id}', '${tipo}')">Adicionar</button>
+      </div>
+      <div class="receita-total">Custo Direto de Fabricação: ${fmt(custoDireto)}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ===================== PRODUTOS (RECEITA COMPLETA) ===================== */
+function linhasDoProduto(produtoId){ return DATA.produtoLinhas.filter(pl=>pl.produtoId===produtoId); }
+function custoUnitarioLinhaProduto(linha){
+  if(linha.itemId){
+    const item = DATA.itens.find(i=>i.id===linha.itemId);
+    return custoUnitarioItemObj(item);
+  }
+  if(linha.receitaId){
+    const receita = DATA.receitas.find(r=>r.id===linha.receitaId);
+    return receita ? custoPorGramaReceita(receita) : 0;
+  }
+  return 0;
+}
+function custoDiretoProduto(produtoId){
+  return linhasDoProduto(produtoId).reduce((soma, pl)=> soma + pl.quantidade * custoUnitarioLinhaProduto(pl), 0);
+}
+function calcularProduto(produto){
+  const custoDireto = custoDiretoProduto(produto.id);
+  const aliquota = produto.aliquota || 0;
+  const custoFabricacao = custoDireto * (1 + aliquota/100);
+  const rendimento = produto.rendimento || 1;
+  const custoPorUnidade = custoFabricacao / rendimento;
+  const margem = produto.margem || 0;
+  const precoVendaSugerido = custoPorUnidade * (1 + margem/100);
+  const precoPorKg = produto.peso > 0 ? (precoVendaSugerido / produto.peso) * 1000 * rendimento : 0;
+  const contribuicao = precoVendaSugerido - custoPorUnidade;
+  const margemBruta = precoVendaSugerido > 0 ? (contribuicao / precoVendaSugerido) * 100 : 0;
+  const taxaIfood = DATA.config.taxaIfood || 0;
+  const precoIfood = taxaIfood < 100 ? precoVendaSugerido / (1 - taxaIfood/100) : precoVendaSugerido;
+  return { custoDireto, custoFabricacao, custoPorUnidade, precoVendaSugerido, precoPorKg, contribuicao, margemBruta, precoIfood };
+}
+async function addProdutoReceita(){
+  const nome = document.getElementById('novoProdRecNome').value.trim();
+  const classificacao = document.getElementById('novoProdRecClassificacao').value.trim();
+  const rendimento = parseFloat(document.getElementById('novoProdRecRendimento').value) || 1;
+  const unidRend = document.getElementById('novoProdRecUnidRend').value.trim() || 'unidades';
+  const peso = parseFloat(document.getElementById('novoProdRecPeso').value) || 0;
+  const aliquotaInput = document.getElementById('novoProdRecAliquota').value;
+  const aliquota = aliquotaInput !== '' ? parseFloat(aliquotaInput) : gfAliquotaAtual();
+  const margem = parseFloat(document.getElementById('novoProdRecMargem').value) || 0;
+  if(!nome) return;
+  const { error } = await sb.from('produtos_receita').insert({
+    nome, classificacao, rendimento, unidade_rendimento: unidRend, peso_total: peso,
+    aliquota_custeio: aliquota, margem_lucro: margem, atualizado_em: todayISO()
+  });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('novoProdRecNome').value='';
+  document.getElementById('novoProdRecClassificacao').value='';
+  document.getElementById('novoProdRecRendimento').value='';
+  document.getElementById('novoProdRecPeso').value='';
+  document.getElementById('novoProdRecAliquota').value='';
+  document.getElementById('novoProdRecMargem').value='';
+  await loadAll();
+}
+function gfAliquotaAtual(){
+  const total = totalGastosFixos();
+  const receita = receitaBrutaMedia();
+  return receita > 0 ? (total/receita*100) : 0;
+}
+async function delProdutoReceita(id){
+  await sb.from('produtos_receita').delete().eq('id', id);
+  await loadAll();
+}
+async function addLinhaProduto(produtoId){
+  const sel = document.getElementById(`prodLinhaSel-${produtoId}`);
+  const valor = sel.value; // formato "item:ID" ou "receita:ID"
+  const qtd = parseFloat(document.getElementById(`prodLinhaQtd-${produtoId}`).value);
+  if(!valor || isNaN(qtd)) return;
+  const [tipo, id] = valor.split(':');
+  const payload = { produto_id: produtoId, quantidade: qtd };
+  if(tipo === 'item') payload.item_id = id; else payload.receita_id = id;
+  const { error } = await sb.from('produto_linhas').insert(payload);
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  await loadAll();
+}
+async function delLinhaProduto(id){
+  await sb.from('produto_linhas').delete().eq('id', id);
+  await loadAll();
+}
+function renderProdutosReceita(){
+  const container = document.getElementById('listaProdutosReceita');
+  if(!DATA.produtosReceita.length){
+    container.innerHTML = '<div class="empty">Nenhum produto cadastrado ainda.</div>';
+    return;
+  }
+  const optsMassas = receitasPorTipo('massa').map(r=>`<option value="receita:${r.id}">${escapeHtml(r.nome)} (massa · g)</option>`).join('');
+  const optsRecheios = receitasPorTipo('recheio').map(r=>`<option value="receita:${r.id}">${escapeHtml(r.nome)} (recheio · g)</option>`).join('');
+  const optsItens = DATA.itens.map(i=>`<option value="item:${i.id}">${escapeHtml(i.nome)} (${labelCategoriaItem(i.categoria)})</option>`).join('');
+  container.innerHTML = DATA.produtosReceita.map(p=>{
+    const linhas = linhasDoProduto(p.id);
+    const linhasHtml = linhas.map(pl=>{
+      let nome='(removido)', categoria='outros', unidade='—';
+      if(pl.itemId){
+        const item = DATA.itens.find(i=>i.id===pl.itemId);
+        if(item){ nome=item.nome; categoria=item.categoria; unidade=item.unidade; }
+      } else if(pl.receitaId){
+        const receita = DATA.receitas.find(r=>r.id===pl.receitaId);
+        if(receita){ nome=receita.nome; categoria='bases_recheios'; unidade='gramas'; }
+      }
+      const custoUnit = custoUnitarioLinhaProduto(pl);
+      const custoTotal = custoUnit * pl.quantidade;
+      return `<tr>
+        <td>${escapeHtml(nome)}</td>
+        <td><span class="pill ${categoria}">${labelCategoriaItem(categoria)}</span></td>
+        <td class="num">${pl.quantidade}</td>
+        <td class="center">${unidade}</td>
+        <td class="num">${fmt(custoUnit)}</td>
+        <td class="num">${fmt(custoTotal)}</td>
+        <td class="center"><button class="btn ghost small" onclick="delLinhaProduto('${pl.id}')">Excluir</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="7" class="empty">Nenhum item adicionado ainda.</td></tr>';
+
+    const calc = calcularProduto(p);
+    return `<div class="receita-card">
+      <div class="receita-header">
+        <div>
+          <div class="receita-titulo">${escapeHtml(p.nome)}</div>
+          <div class="receita-meta">${escapeHtml(p.classificacao||'—')} · Rendimento: ${p.rendimento} ${escapeHtml(p.unidRend)} · Peso total: ${p.peso}g · Atualizado em ${p.atualizado? fmtDate(p.atualizado):'—'}</div>
+        </div>
+        <button class="btn ghost small" onclick="delProdutoReceita('${p.id}')">Excluir produto</button>
+      </div>
+      <table>
+        <thead><tr><th>Item</th><th>Categoria</th><th style="text-align:right">Qtd.</th><th>Un.</th><th style="text-align:right">Custo Unit.</th><th style="text-align:right">Custo Total</th><th></th></tr></thead>
+        <tbody>${linhasHtml}</tbody>
+      </table>
+      <div class="form-row" style="margin-top:12px; margin-bottom:0;">
+        <div class="field grow"><label>Adicionar massa, recheio ou item</label>
+          <select class="edit-input" id="prodLinhaSel-${p.id}">
+            <option value="">— Selecione —</option>
+            ${optsMassas? `<optgroup label="Massas">${optsMassas}</optgroup>` : ''}
+            ${optsRecheios? `<optgroup label="Recheios">${optsRecheios}</optgroup>` : ''}
+            <optgroup label="Itens">${optsItens}</optgroup>
+          </select>
+        </div>
+        <div class="field"><label>Quantidade</label><input type="number" step="0.01" class="edit-input" id="prodLinhaQtd-${p.id}" style="max-width:100px"></div>
+        <button class="btn gold small" onclick="addLinhaProduto('${p.id}')">Adicionar</button>
+      </div>
+      <div class="receita-total">
+        <div class="receita-preco-linha"><span>Custo Direto de Fabricação</span><strong>${fmt(calc.custoDireto)}</strong></div>
+        <div class="receita-preco-linha"><span>Custo de Fabricação (com alíquota de ${p.aliquota}%)</span><strong>${fmt(calc.custoFabricacao)}</strong></div>
+        <div class="receita-preco-linha"><span>Preço de Venda Sugerido (margem ${p.margem}%)</span><strong>${fmt(calc.precoVendaSugerido)}</strong></div>
+        <div class="receita-preco-linha"><span>Preço iFood (taxa ${DATA.config.taxaIfood}%)</span><strong>${fmt(calc.precoIfood)}</strong></div>
+        <div class="receita-preco-linha"><span>Preço de venda por Kg</span><strong>${fmt(calc.precoPorKg)}</strong></div>
+        <div class="receita-preco-linha"><span>Margem de contribuição (lucro)</span><strong>${fmt(calc.contribuicao)}</strong></div>
+        <div class="receita-preco-linha"><span>Margem de lucro bruta</span><strong>${calc.margemBruta.toFixed(1)}%</strong></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ===================== RESUMO DE PREÇOS ===================== */
+function renderResumoPrecos(){
+  const tbody = document.getElementById('tabelaResumoPrecos');
+  if(!DATA.produtosReceita.length){
+    tbody.innerHTML = '';
+    document.getElementById('resumoPrecosEmpty').style.display = 'block';
+    return;
+  }
+  document.getElementById('resumoPrecosEmpty').style.display = 'none';
+  const margemMinima = DATA.config.margemMinima || 0;
+  tbody.innerHTML = DATA.produtosReceita.map(p=>{
+    const calc = calcularProduto(p);
+    const ok = calc.margemBruta >= margemMinima;
+    return `<tr>
+      <td>${escapeHtml(p.nome)}</td>
+      <td class="num">${fmt(calc.precoVendaSugerido)}</td>
+      <td class="num">${fmt(calc.precoIfood)}</td>
+      <td class="num">${fmt(calc.precoVendaSugerido)}</td>
+      <td class="center"><span class="tag-margem ${ok?'ok':'baixa'}">${ok? 'Margem OK' : 'Margem baixa'} (${calc.margemBruta.toFixed(1)}%)</span></td>
+    </tr>`;
+  }).join('');
 }
 
 /* CUSTOS */
@@ -1076,12 +1809,14 @@ function renderMinimaProdutoSelect(){
 function calcMinima(){
   const saidasReg = totalSaidasRegistradas();
   const parcelasReg = totalParcelasMes();
+  const gastosFixosReg = totalGastosFixos();
   document.getElementById('minimaSaidasAuto').value = fmt(saidasReg);
+  document.getElementById('minimaGastosFixosAuto').value = fmt(gastosFixosReg);
   document.getElementById('minimaParcelasAuto').value = fmt(parcelasReg);
 
   const campoGastos = document.getElementById('minimaGastos');
   if(!minimaGastosEditadoManualmente){
-    campoGastos.value = (saidasReg + parcelasReg).toFixed(2);
+    campoGastos.value = (saidasReg + parcelasReg + gastosFixosReg).toFixed(2);
   }
   const gastosTotais = parseFloat(campoGastos.value) || 0;
 
@@ -1125,7 +1860,7 @@ function renderResumo(){
   document.getElementById('sumParcelas').textContent = fmt(totalParcelas);
   document.getElementById('sumSaldo').textContent = fmt(saldo);
 
-  const cats = ['insumo','embalagem','utensilio','geral'];
+  const cats = ['materia_prima','embalagem','bases_recheios','equipamentos','geral'];
   const rows = cats.map(cat=>{
     const total = listaSaidas.filter(s=>s.categoria===cat).reduce((s,e)=>s+e.valor,0);
     return `<tr><td><span class="pill ${cat}">${labelCat(cat)}</span></td><td class="num">${fmt(total)}</td></tr>`;
@@ -1184,7 +1919,14 @@ function renderAll(){
   renderEntradaClienteSelect();
   renderEntradas();
   renderSaidas();
+  renderGastosFixos();
   renderParcelas();
+  renderItens();
+  renderConfiguracoes();
+  renderReceitas('massa');
+  renderReceitas('recheio');
+  renderProdutosReceita();
+  renderResumoPrecos();
   renderCustos();
   renderClientes();
   renderPrecosSelect();
