@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Doce Áurea — Fluxo de Caixa</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Sora:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+:root{
+  --cream:#FBF3E6;
+  --paper:#FFFDF9;
+  --ink:#2E1F14;
+  --caramel:#A9682F;
+  --gold:#D8A13C;
+  --plum:#6B3654;
+  --plum-soft:#8C5170;
+  --line:#E7D9BE;
+  --green:#4C7A5B;
+  --red:#B4483A;
+  --radius:14px;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--cream);
+  color:var(--ink);
+  font-family:'Sora',sans-serif;
+  min-height:100vh;
+}
+
+/* LOGIN */
+#loginScreen{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+.login-card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:36px 34px;
+  width:100%;
+  max-width:360px;
+  text-align:center;
+}
+.login-card .brand{
+  font-family:'Fraunces',serif;
+  font-size:28px;
+  font-weight:700;
+  color:var(--caramel);
+}
+.login-card .brand small{
+  display:block;
+  font-family:'Sora',sans-serif;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--plum-soft);
+  margin-top:6px;
+}
+.login-card form{margin-top:26px; display:flex; flex-direction:column; gap:12px;}
+.login-card input{
+  font-family:'Sora',sans-serif;
+  font-size:14px;
+  padding:11px 13px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#fff;
+}
+.login-card input:focus{outline:2px solid var(--gold); outline-offset:1px;}
+#loginError{color:var(--red); font-size:13px; min-height:18px; margin-top:2px;}
+#loginStatus{color:#8A6E4E; font-size:13px; margin-top:10px;}
+
+.app{display:none; min-height:100vh;}
+.app.visible{display:flex;}
+
+/* SIDEBAR */
+.sidebar{
+  width:230px;
+  flex-shrink:0;
+  background:#5C2430;
+  color:var(--cream);
+  padding:28px 18px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.sidebar-logo{
+  width:100%;
+  max-width:170px;
+  height:auto;
+  display:block;
+  margin:0 auto 4px;
+}
+.brand{
+  font-family:'Fraunces',serif;
+  font-size:26px;
+  font-weight:700;
+  letter-spacing:0.3px;
+  margin-bottom:2px;
+  color:var(--gold);
+}
+.brand small{
+  display:block;
+  font-family:'Sora',sans-serif;
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--plum-soft);
+  margin-top:4px;
+}
+.nav{margin-top:26px; display:flex; flex-direction:column; gap:2px;}
+.nav button{
+  all:unset;
+  cursor:pointer;
+  padding:10px 12px;
+  border-radius:10px;
+  font-size:14px;
+  font-weight:500;
+  color:#E9DCC5;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  transition:background .15s;
+}
+.nav button:hover{background:rgba(255,255,255,0.06);}
+.nav button.active{background:var(--gold); color:var(--ink); font-weight:600;}
+.nav .tag{
+  font-family:'DM Mono',monospace;
+  font-size:11px;
+  opacity:.55;
+  width:16px;
+}
+.nav button.active .tag{opacity:.8;}
+
+.sidebar-footer{
+  margin-top:auto;
+  font-size:11px;
+  color:var(--plum-soft);
+  line-height:1.5;
+  border-top:1px solid rgba(255,255,255,0.08);
+  padding-top:14px;
+}
+.sidebar-footer button{
+  all:unset;
+  cursor:pointer;
+  color:var(--gold);
+  font-size:12px;
+  font-weight:600;
+  margin-top:8px;
+}
+.sidebar-footer button:hover{text-decoration:underline;}
+
+/* MAIN */
+.main{flex:1; padding:34px 40px; max-width:1160px;}
+.view{display:none;}
+.view.active{display:block;}
+
+h1{
+  font-family:'Fraunces',serif;
+  font-size:30px;
+  font-weight:600;
+  margin:0 0 4px;
+}
+.subtitle{color:#8A6E4E; font-size:14px; margin:0 0 26px;}
+
+.grid-cards{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:14px;
+  margin-bottom:28px;
+}
+.card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px 20px;
+}
+.card .label{font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:#9A7C55; font-weight:600;}
+.card .value{font-family:'DM Mono',monospace; font-size:24px; margin-top:8px; font-weight:500;}
+.card.in .value{color:var(--green);}
+.card.out .value{color:var(--red);}
+.card.balance .value{color:var(--plum);}
+.card.balance{border-color:var(--plum-soft);}
+
+.panel{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:22px 24px;
+  margin-bottom:22px;
+}
+.panel h2{
+  font-family:'Fraunces',serif;
+  font-size:19px;
+  font-weight:600;
+  margin:0 0 16px;
+}
+.panel h3{
+  font-size:13px;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  color:#9A7C55;
+  margin:0 0 10px;
+  font-weight:600;
+}
+
+.form-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;}
+.field{display:flex; flex-direction:column; gap:5px;}
+.field label{font-size:12px; color:#8A6E4E; font-weight:500;}
+.field input, .field select{
+  font-family:'Sora',sans-serif;
+  font-size:14px;
+  padding:9px 11px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#fff;
+  color:var(--ink);
+  min-width:130px;
+}
+.field input:focus, .field select:focus{outline:2px solid var(--gold); outline-offset:1px;}
+.field.grow{flex:1; min-width:180px;}
+
+button.btn{
+  all:unset;
+  cursor:pointer;
+  background:var(--plum);
+  color:#fff;
+  padding:10px 18px;
+  border-radius:9px;
+  font-size:14px;
+  font-weight:600;
+  transition:background .15s;
+}
+button.btn:hover{background:var(--plum-soft);}
+button.btn.gold{background:var(--gold); color:var(--ink);}
+button.btn.gold:hover{background:#c78f2f;}
+button.btn.ghost{background:transparent; color:var(--red); padding:6px 10px; font-size:13px;}
+button.btn.ghost:hover{background:#fbe9e5;}
+button.btn:disabled{opacity:.6; cursor:default;}
+
+table{width:100%; border-collapse:collapse; font-size:14px;}
+th{
+  text-align:left;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  color:#9A7C55;
+  border-bottom:2px solid var(--line);
+  padding:8px 10px;
+  font-weight:600;
+}
+td{padding:9px 10px; border-bottom:1px solid var(--line);}
+tr:last-child td{border-bottom:none;}
+td.num{font-family:'DM Mono',monospace; text-align:right;}
+td.center{text-align:center;}
+.pill{
+  display:inline-block;
+  font-size:11px;
+  font-weight:600;
+  padding:3px 9px;
+  border-radius:100px;
+}
+.pill.insumo{background:#F3E3C7; color:#8A5A1E;}
+.pill.embalagem{background:#E3E9DD; color:#4C6B3C;}
+.pill.utensilio{background:#E0DCEC; color:#4E3C7A;}
+.pill.geral{background:#F0DEE4; color:#8C3C5A;}
+
+.empty{color:#B49A78; font-size:13px; padding:14px 0; text-align:center;}
+
+.calc-result{
+  background:#F7EEDB;
+  border:1px solid var(--gold);
+  border-radius:12px;
+  padding:16px 20px;
+  margin-top:10px;
+}
+.calc-result .big{
+  font-family:'DM Mono',monospace;
+  font-size:28px;
+  font-weight:500;
+  color:var(--plum);
+}
+.calc-result .small{font-size:12px; color:#8A6E4E; margin-top:4px;}
+
+.help{font-size:12.5px; color:#A98E68; line-height:1.5; margin-top:-6px; margin-bottom:14px;}
+
+@media (max-width:900px){
+  .app.visible{flex-direction:column;}
+  .sidebar{width:100%; flex-direction:row; overflow-x:auto; align-items:center;}
+  .nav{flex-direction:row; margin-top:0;}
+  .sidebar-footer{display:none;}
+  .grid-cards{grid-template-columns:repeat(2,1fr);}
+  .main{padding:20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- APP -->
+<div class="app visible" id="app">
+
+  <div class="sidebar">
+    <img src="logo.png" alt="Doce Áurea" class="sidebar-logo">
+    <div class="nav">
+      <button data-view="resumo" class="active"><span class="tag">01</span> Resumo</button>
+      <button data-view="entradas"><span class="tag">02</span> Entradas</button>
+      <button data-view="saidas"><span class="tag">03</span> Saídas</button>
+      <button data-view="parcelas"><span class="tag">04</span> Parcelas mensais</button>
+      <button data-view="custos"><span class="tag">05</span> Custo dos produtos</button>
+      <button data-view="precos"><span class="tag">06</span> Preço com margem</button>
+      <button data-view="minima"><span class="tag">07</span> Margem mínima</button>
+    </div>
+    <div class="sidebar-footer">Doce Áurea · dados salvos no Supabase</div>
+  </div>
+
+  <div class="main">
+
+    <!-- RESUMO -->
+    <div class="view active" id="view-resumo">
+      <h1>Resumo do caixa</h1>
+      <p class="subtitle">Visão geral de entradas, saídas e saldo da Doce Áurea.</p>
+      <div class="grid-cards">
+        <div class="card in"><div class="label">Total de entradas</div><div class="value" id="sumEntradas">R$ 0,00</div></div>
+        <div class="card out"><div class="label">Total de saídas</div><div class="value" id="sumSaidas">R$ 0,00</div></div>
+        <div class="card out"><div class="label">Parcelas do mês</div><div class="value" id="sumParcelas">R$ 0,00</div></div>
+        <div class="card balance"><div class="label">Saldo</div><div class="value" id="sumSaldo">R$ 0,00</div></div>
+      </div>
+      <div class="panel">
+        <h2>Saídas por categoria</h2>
+        <table>
+          <thead><tr><th>Categoria</th><th style="text-align:right">Total</th></tr></thead>
+          <tbody id="resumoCategorias"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ENTRADAS -->
+    <div class="view" id="view-entradas">
+      <h1>O que entrou</h1>
+      <p class="subtitle">Registre vendas e demais receitas.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field"><label>Data</label><input type="date" id="entradaData"></div>
+          <div class="field grow"><label>Descrição</label><input type="text" id="entradaDesc" placeholder="Ex: Venda de brigadeiros - encomenda"></div>
+          <div class="field"><label>Valor (R$)</label><input type="number" step="0.01" id="entradaValor" placeholder="0,00"></div>
+          <button class="btn gold" onclick="addEntrada()">Adicionar</button>
+        </div>
+        <table>
+          <thead><tr><th>Data</th><th>Descrição</th><th style="text-align:right">Valor</th><th></th></tr></thead>
+          <tbody id="tabelaEntradas"></tbody>
+        </table>
+        <div class="empty" id="entradasEmpty">Nenhuma entrada registrada ainda.</div>
+      </div>
+    </div>
+
+    <!-- SAIDAS -->
+    <div class="view" id="view-saidas">
+      <h1>O que saiu</h1>
+      <p class="subtitle">Insumo, embalagem, utensílios e gastos gerais — tudo em um só lugar, filtrável por categoria.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field"><label>Data</label><input type="date" id="saidaData"></div>
+          <div class="field"><label>Categoria</label>
+            <select id="saidaCategoria">
+              <option value="insumo">Insumo</option>
+              <option value="embalagem">Embalagem</option>
+              <option value="utensilio">Utensílio</option>
+              <option value="geral">Geral</option>
+            </select>
+          </div>
+          <div class="field grow"><label>Descrição</label><input type="text" id="saidaDesc" placeholder="Ex: Chocolate em barra 1kg"></div>
+          <div class="field"><label>Valor (R$)</label><input type="number" step="0.01" id="saidaValor" placeholder="0,00"></div>
+          <button class="btn gold" onclick="addSaida()">Adicionar</button>
+        </div>
+        <div class="form-row" style="margin-bottom:6px;">
+          <div class="field"><label>Filtrar por categoria</label>
+            <select id="saidaFiltro" onchange="renderSaidas()">
+              <option value="todas">Todas</option>
+              <option value="insumo">Insumo</option>
+              <option value="embalagem">Embalagem</option>
+              <option value="utensilio">Utensílio</option>
+              <option value="geral">Geral</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th style="text-align:right">Valor</th><th></th></tr></thead>
+          <tbody id="tabelaSaidas"></tbody>
+        </table>
+        <div class="empty" id="saidasEmpty">Nenhuma saída registrada ainda.</div>
+      </div>
+    </div>
+
+    <!-- PARCELAS -->
+    <div class="view" id="view-parcelas">
+      <h1>Parcelas mensais</h1>
+      <p class="subtitle">Custos fixos recorrentes: equipamentos, empréstimos, assinaturas etc.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field grow"><label>Descrição</label><input type="text" id="parcelaDesc" placeholder="Ex: Batedeira - 10x"></div>
+          <div class="field"><label>Valor da parcela (R$)</label><input type="number" step="0.01" id="parcelaValor" placeholder="0,00"></div>
+          <div class="field"><label>Parcelas restantes</label><input type="number" id="parcelaQtd" placeholder="Ex: 8"></div>
+          <button class="btn gold" onclick="addParcela()">Adicionar</button>
+        </div>
+        <table>
+          <thead><tr><th>Descrição</th><th style="text-align:right">Valor/mês</th><th style="text-align:center">Restantes</th><th></th></tr></thead>
+          <tbody id="tabelaParcelas"></tbody>
+        </table>
+        <div class="empty" id="parcelasEmpty">Nenhuma parcela cadastrada.</div>
+      </div>
+    </div>
+
+    <!-- CUSTOS -->
+    <div class="view" id="view-custos">
+      <h1>Custo dos produtos</h1>
+      <p class="subtitle">Cadastre o custo de produção e a margem desejada de cada produto.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field grow"><label>Produto</label><input type="text" id="custoNome" placeholder="Ex: Caixa de brigadeiro (12 un)"></div>
+          <div class="field"><label>Custo unitário (R$)</label><input type="number" step="0.01" id="custoValor" placeholder="0,00"></div>
+          <div class="field"><label>Margem (%)</label><input type="number" step="0.1" id="custoMargem" placeholder="Ex: 40"></div>
+          <button class="btn gold" onclick="addCusto()">Adicionar</button>
+        </div>
+        <table>
+          <thead><tr><th>Produto</th><th style="text-align:right">Custo</th><th style="text-align:center">Margem</th><th style="text-align:right">Custo + margem</th><th></th></tr></thead>
+          <tbody id="tabelaCustos"></tbody>
+        </table>
+        <div class="empty" id="custosEmpty">Nenhum produto cadastrado.</div>
+      </div>
+    </div>
+
+    <!-- PRECOS COM MARGEM -->
+    <div class="view" id="view-precos">
+      <h1>Preço com margem</h1>
+      <p class="subtitle">Veja o preço sugerido de cada produto já cadastrado, com a margem definida no cadastro.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field grow"><label>Produto</label><select id="precoProduto" onchange="calcPreco()"></select></div>
+        </div>
+        <div class="calc-result" id="precoResultado">
+          <div class="small">Selecione um produto para calcular.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Tabela de preços</h2>
+        <table>
+          <thead><tr><th>Produto</th><th style="text-align:right">Custo</th><th style="text-align:center">Margem</th><th style="text-align:right">Preço sugerido</th></tr></thead>
+          <tbody id="tabelaPrecos"></tbody>
+        </table>
+        <div class="empty" id="precosEmpty">Cadastre produtos em "Custo dos produtos" primeiro.</div>
+      </div>
+    </div>
+
+    <!-- MARGEM MINIMA -->
+    <div class="view" id="view-minima">
+      <h1>Quanto vender para cobrir o mínimo</h1>
+      <p class="subtitle">Com base nos gastos registrados, descubra quantas unidades de cada produto você precisa vender para pagar as contas do mês.</p>
+      <div class="panel">
+        <h3>Gastos previstos do mês que vem</h3>
+        <p class="help">Somamos automaticamente as saídas (insumo, embalagem, utensílio, geral) e as parcelas mensais já cadastradas. Ajuste o valor abaixo se o mês que vem for diferente do que já está registrado.</p>
+        <div class="form-row">
+          <div class="field"><label>Saídas registradas (automático)</label><input type="text" id="minimaSaidasAuto" disabled></div>
+          <div class="field"><label>Parcelas do mês (automático)</label><input type="text" id="minimaParcelasAuto" disabled></div>
+          <div class="field grow"><label>Total de gastos do mês que vem (R$) — editável</label><input type="number" step="0.01" id="minimaGastos" oninput="minimaGastosEditadoManualmente=true; calcMinima();"></div>
+        </div>
+        <h3 style="margin-top:18px;">Produto</h3>
+        <div class="form-row">
+          <div class="field grow"><label>Produto</label><select id="minimaProduto" onchange="calcMinima()"></select></div>
+        </div>
+        <div class="calc-result" id="minimaResultado">
+          <div class="small">Cadastre produtos em "Custo dos produtos" para calcular.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   CONFIGURAÇÃO DO SUPABASE — troque pelos dados do seu projeto
+   (Supabase > Project Settings > API)
+   ========================================================= */
+const SUPABASE_URL = 'https://SEU-PROJETO.supabase.co';
+const SUPABASE_ANON_KEY = 'SUA-CHAVE-ANON-PUBLICA';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let DATA = { entradas: [], saidas: [], parcelas: [], custos: [] };
+let minimaGastosEditadoManualmente = false;
+
+loadAll();
+
+/* ===================== CARREGAR / SALVAR ===================== */
+async function loadAll(){
+  const [e, s, p, c] = await Promise.all([
+    sb.from('entradas').select('*').order('data', {ascending:false}),
+    sb.from('saidas').select('*').order('data', {ascending:false}),
+    sb.from('parcelas').select('*').order('created_at', {ascending:true}),
+    sb.from('custos').select('*').order('created_at', {ascending:true}),
+  ]);
+  DATA.entradas = (e.data||[]).map(x=>({id:x.id, data:x.data, desc:x.descricao, valor:Number(x.valor)}));
+  DATA.saidas = (s.data||[]).map(x=>({id:x.id, data:x.data, categoria:x.categoria, desc:x.descricao, valor:Number(x.valor)}));
+  DATA.parcelas = (p.data||[]).map(x=>({id:x.id, desc:x.descricao, valor:Number(x.valor), qtd:x.qtd}));
+  DATA.custos = (c.data||[]).map(x=>({id:x.id, nome:x.nome, valor:Number(x.valor), margem:Number(x.margem)}));
+  renderAll();
+}
+
+function fmt(n){
+  return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+
+/* NAV */
+document.querySelectorAll('.nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view==='precos') calcPreco();
+    if(btn.dataset.view==='minima') calcMinima();
+  });
+});
+
+/* ENTRADAS */
+async function addEntrada(){
+  const data = document.getElementById('entradaData').value || todayISO();
+  const descricao = document.getElementById('entradaDesc').value.trim();
+  const valor = parseFloat(document.getElementById('entradaValor').value);
+  if(!descricao || isNaN(valor)) return;
+  const { error } = await sb.from('entradas').insert({ data, descricao, valor });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('entradaDesc').value='';
+  document.getElementById('entradaValor').value='';
+  await loadAll();
+}
+async function delEntrada(id){
+  await sb.from('entradas').delete().eq('id', id);
+  await loadAll();
+}
+function renderEntradas(){
+  const tbody = document.getElementById('tabelaEntradas');
+  tbody.innerHTML = DATA.entradas.map(e=>`<tr>
+    <td>${fmtDate(e.data)}</td><td>${escapeHtml(e.desc)}</td><td class="num">${fmt(e.valor)}</td>
+    <td class="center"><button class="btn ghost" onclick="delEntrada('${e.id}')">Excluir</button></td></tr>`).join('');
+  document.getElementById('entradasEmpty').style.display = DATA.entradas.length? 'none':'block';
+}
+
+/* SAIDAS */
+async function addSaida(){
+  const data = document.getElementById('saidaData').value || todayISO();
+  const categoria = document.getElementById('saidaCategoria').value;
+  const descricao = document.getElementById('saidaDesc').value.trim();
+  const valor = parseFloat(document.getElementById('saidaValor').value);
+  if(!descricao || isNaN(valor)) return;
+  const { error } = await sb.from('saidas').insert({ data, categoria, descricao, valor });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('saidaDesc').value='';
+  document.getElementById('saidaValor').value='';
+  await loadAll();
+}
+async function delSaida(id){
+  await sb.from('saidas').delete().eq('id', id);
+  await loadAll();
+}
+function renderSaidas(){
+  const filtro = document.getElementById('saidaFiltro').value;
+  const tbody = document.getElementById('tabelaSaidas');
+  let list = DATA.saidas;
+  if(filtro!=='todas') list = list.filter(s=>s.categoria===filtro);
+  tbody.innerHTML = list.map(s=>`<tr>
+    <td>${fmtDate(s.data)}</td>
+    <td><span class="pill ${s.categoria}">${labelCat(s.categoria)}</span></td>
+    <td>${escapeHtml(s.desc)}</td><td class="num">${fmt(s.valor)}</td>
+    <td class="center"><button class="btn ghost" onclick="delSaida('${s.id}')">Excluir</button></td></tr>`).join('');
+  document.getElementById('saidasEmpty').style.display = list.length? 'none':'block';
+}
+function labelCat(c){ return {insumo:'Insumo', embalagem:'Embalagem', utensilio:'Utensílio', geral:'Geral'}[c] || c; }
+
+/* PARCELAS */
+async function addParcela(){
+  const descricao = document.getElementById('parcelaDesc').value.trim();
+  const valor = parseFloat(document.getElementById('parcelaValor').value);
+  const qtd = parseInt(document.getElementById('parcelaQtd').value);
+  if(!descricao || isNaN(valor) || isNaN(qtd)) return;
+  const { error } = await sb.from('parcelas').insert({ descricao, valor, qtd });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('parcelaDesc').value='';
+  document.getElementById('parcelaValor').value='';
+  document.getElementById('parcelaQtd').value='';
+  await loadAll();
+}
+async function delParcela(id){
+  await sb.from('parcelas').delete().eq('id', id);
+  await loadAll();
+}
+function renderParcelas(){
+  const tbody = document.getElementById('tabelaParcelas');
+  tbody.innerHTML = DATA.parcelas.map(p=>`<tr>
+    <td>${escapeHtml(p.desc)}</td><td class="num">${fmt(p.valor)}</td><td class="center">${p.qtd}x</td>
+    <td class="center"><button class="btn ghost" onclick="delParcela('${p.id}')">Excluir</button></td></tr>`).join('');
+  document.getElementById('parcelasEmpty').style.display = DATA.parcelas.length? 'none':'block';
+}
+function totalParcelasMes(){ return DATA.parcelas.reduce((s,p)=> s + (p.qtd>0? p.valor:0), 0); }
+
+/* CUSTOS */
+async function addCusto(){
+  const nome = document.getElementById('custoNome').value.trim();
+  const valor = parseFloat(document.getElementById('custoValor').value);
+  const margem = parseFloat(document.getElementById('custoMargem').value);
+  if(!nome || isNaN(valor) || isNaN(margem)) return;
+  const { error } = await sb.from('custos').insert({ nome, valor, margem });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('custoNome').value='';
+  document.getElementById('custoValor').value='';
+  document.getElementById('custoMargem').value='';
+  await loadAll();
+}
+async function delCusto(id){
+  await sb.from('custos').delete().eq('id', id);
+  await loadAll();
+}
+function renderCustos(){
+  const tbody = document.getElementById('tabelaCustos');
+  tbody.innerHTML = DATA.custos.map(c=>{
+    const margem = c.margem||0;
+    const precoFinal = c.valor / (1 - margem/100);
+    return `<tr>
+    <td>${escapeHtml(c.nome)}</td><td class="num">${fmt(c.valor)}</td><td class="center">${margem}%</td><td class="num">${fmt(precoFinal)}</td>
+    <td class="center"><button class="btn ghost" onclick="delCusto('${c.id}')">Excluir</button></td></tr>`;
+  }).join('');
+  document.getElementById('custosEmpty').style.display = DATA.custos.length? 'none':'block';
+}
+
+/* PRECOS COM MARGEM */
+function renderPrecosSelect(){
+  const sel = document.getElementById('precoProduto');
+  const atual = sel.value;
+  sel.innerHTML = DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  if(atual) sel.value = atual;
+  calcPreco();
+  renderTabelaPrecos();
+}
+function calcPreco(){
+  const sel = document.getElementById('precoProduto');
+  const div = document.getElementById('precoResultado');
+  const c = DATA.custos.find(c=>c.id===sel.value);
+  if(!c){ div.innerHTML = '<div class="small">Selecione um produto para calcular.</div>'; return; }
+  const margem = c.margem||0;
+  const preco = c.valor / (1 - margem/100);
+  div.innerHTML = `<div class="big">${fmt(preco)}</div>
+    <div class="small">Custo: ${fmt(c.valor)} · Margem: ${margem}% · Lucro por unidade: ${fmt(preco-c.valor)}</div>`;
+}
+function renderTabelaPrecos(){
+  const tbody = document.getElementById('tabelaPrecos');
+  tbody.innerHTML = DATA.custos.map(c=>{
+    const margem = c.margem||0;
+    const preco = c.valor/(1-margem/100);
+    return `<tr><td>${escapeHtml(c.nome)}</td><td class="num">${fmt(c.valor)}</td><td class="center">${margem}%</td><td class="num">${fmt(preco)}</td></tr>`;
+  }).join('');
+  document.getElementById('precosEmpty').style.display = DATA.custos.length? 'none':'block';
+}
+
+/* MARGEM MINIMA */
+function totalSaidasRegistradas(){ return DATA.saidas.reduce((s,e)=>s+e.valor,0); }
+
+function renderMinimaProdutoSelect(){
+  const sel = document.getElementById('minimaProduto');
+  const atual = sel.value;
+  sel.innerHTML = DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  if(atual) sel.value = atual;
+}
+
+function calcMinima(){
+  const saidasReg = totalSaidasRegistradas();
+  const parcelasReg = totalParcelasMes();
+  document.getElementById('minimaSaidasAuto').value = fmt(saidasReg);
+  document.getElementById('minimaParcelasAuto').value = fmt(parcelasReg);
+
+  const campoGastos = document.getElementById('minimaGastos');
+  if(!minimaGastosEditadoManualmente){
+    campoGastos.value = (saidasReg + parcelasReg).toFixed(2);
+  }
+  const gastosTotais = parseFloat(campoGastos.value) || 0;
+
+  const sel = document.getElementById('minimaProduto');
+  const produto = DATA.custos.find(c=>c.id===sel.value);
+  const div = document.getElementById('minimaResultado');
+
+  if(!produto){
+    div.innerHTML = '<div class="small">Cadastre produtos em "Custo dos produtos" para calcular.</div>';
+    return;
+  }
+
+  const margem = produto.margem || 0;
+  const preco = produto.valor / (1 - margem/100);
+  const lucroUnidade = preco - produto.valor;
+
+  if(lucroUnidade <= 0 || gastosTotais<=0){
+    div.innerHTML = '<div class="small">Ajuste a margem do produto (em "Custo dos produtos") ou o valor de gastos para calcular.</div>';
+    return;
+  }
+
+  const unidadesNecessarias = Math.ceil(gastosTotais / lucroUnidade);
+  const faturamentoNecessario = unidadesNecessarias * preco;
+
+  div.innerHTML = `<div class="big">${unidadesNecessarias} un. de ${escapeHtml(produto.nome)}</div>
+    <div class="small">Preço de venda (custo ${fmt(produto.valor)} + margem ${margem}%): ${fmt(preco)} ·
+    Lucro por unidade: ${fmt(lucroUnidade)} · Gastos a cobrir: ${fmt(gastosTotais)} ·
+    Faturamento equivalente: ${fmt(faturamentoNecessario)}</div>`;
+}
+
+/* RESUMO */
+function renderResumo(){
+  const totalEntradas = DATA.entradas.reduce((s,e)=>s+e.valor,0);
+  const totalSaidas = DATA.saidas.reduce((s,e)=>s+e.valor,0);
+  const totalParcelas = totalParcelasMes();
+  const saldo = totalEntradas - totalSaidas - totalParcelas;
+  document.getElementById('sumEntradas').textContent = fmt(totalEntradas);
+  document.getElementById('sumSaidas').textContent = fmt(totalSaidas);
+  document.getElementById('sumParcelas').textContent = fmt(totalParcelas);
+  document.getElementById('sumSaldo').textContent = fmt(saldo);
+
+  const cats = ['insumo','embalagem','utensilio','geral'];
+  const rows = cats.map(cat=>{
+    const total = DATA.saidas.filter(s=>s.categoria===cat).reduce((s,e)=>s+e.valor,0);
+    return `<tr><td><span class="pill ${cat}">${labelCat(cat)}</span></td><td class="num">${fmt(total)}</td></tr>`;
+  }).join('');
+  document.getElementById('resumoCategorias').innerHTML = rows + `<tr><td><strong>Parcelas mensais</strong></td><td class="num"><strong>${fmt(totalParcelas)}</strong></td></tr>`;
+  calcMinima();
+}
+
+function fmtDate(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderAll(){
+  renderEntradas();
+  renderSaidas();
+  renderParcelas();
+  renderCustos();
+  renderPrecosSelect();
+  renderMinimaProdutoSelect();
+  renderResumo();
+  calcMinima();
+}
+</script>
+</body>
+</html>
