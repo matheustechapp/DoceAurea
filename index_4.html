@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Doce Áurea — Fluxo de Caixa</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Sora:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+:root{
+  --cream:#FBF3E6;
+  --paper:#FFFDF9;
+  --ink:#2E1F14;
+  --caramel:#A9682F;
+  --gold:#D8A13C;
+  --plum:#6B3654;
+  --plum-soft:#8C5170;
+  --line:#E7D9BE;
+  --green:#4C7A5B;
+  --red:#B4483A;
+  --radius:14px;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--cream);
+  color:var(--ink);
+  font-family:'Sora',sans-serif;
+  min-height:100vh;
+}
+
+/* LOGIN */
+#loginScreen{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+.login-card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:36px 34px;
+  width:100%;
+  max-width:360px;
+  text-align:center;
+}
+.login-card .brand{
+  font-family:'Fraunces',serif;
+  font-size:28px;
+  font-weight:700;
+  color:var(--caramel);
+}
+.login-card .brand small{
+  display:block;
+  font-family:'Sora',sans-serif;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--plum-soft);
+  margin-top:6px;
+}
+.login-card form{margin-top:26px; display:flex; flex-direction:column; gap:12px;}
+.login-card input{
+  font-family:'Sora',sans-serif;
+  font-size:14px;
+  padding:11px 13px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#fff;
+}
+.login-card input:focus{outline:2px solid var(--gold); outline-offset:1px;}
+#loginError{color:var(--red); font-size:13px; min-height:18px; margin-top:2px;}
+#loginStatus{color:#8A6E4E; font-size:13px; margin-top:10px;}
+
+.app{display:none; min-height:100vh;}
+.app.visible{display:flex;}
+
+/* SIDEBAR */
+.sidebar{
+  width:230px;
+  flex-shrink:0;
+  background:#5C2430;
+  color:var(--cream);
+  padding:28px 18px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.sidebar-logo{
+  width:100%;
+  max-width:170px;
+  height:auto;
+  display:block;
+  margin:0 auto 4px;
+}
+.brand{
+  font-family:'Fraunces',serif;
+  font-size:26px;
+  font-weight:700;
+  letter-spacing:0.3px;
+  margin-bottom:2px;
+  color:var(--gold);
+}
+.brand small{
+  display:block;
+  font-family:'Sora',sans-serif;
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--plum-soft);
+  margin-top:4px;
+}
+.nav{margin-top:26px; display:flex; flex-direction:column; gap:2px;}
+.nav button{
+  all:unset;
+  cursor:pointer;
+  padding:10px 12px;
+  border-radius:10px;
+  font-size:14px;
+  font-weight:500;
+  color:#E9DCC5;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  transition:background .15s;
+}
+.nav button:hover{background:rgba(255,255,255,0.06);}
+.nav button.active{background:var(--gold); color:var(--ink); font-weight:600;}
+.nav .tag{
+  font-family:'DM Mono',monospace;
+  font-size:11px;
+  opacity:.55;
+  width:16px;
+}
+.nav button.active .tag{opacity:.8;}
+
+.sidebar-footer{
+  margin-top:auto;
+  font-size:11px;
+  color:var(--plum-soft);
+  line-height:1.5;
+  border-top:1px solid rgba(255,255,255,0.08);
+  padding-top:14px;
+}
+.sidebar-footer button{
+  all:unset;
+  cursor:pointer;
+  color:var(--gold);
+  font-size:12px;
+  font-weight:600;
+  margin-top:8px;
+}
+.sidebar-footer button:hover{text-decoration:underline;}
+
+/* MAIN */
+.main{flex:1; padding:34px 40px; max-width:1160px;}
+.view{display:none;}
+.view.active{display:block;}
+
+h1{
+  font-family:'Fraunces',serif;
+  font-size:30px;
+  font-weight:600;
+  margin:0 0 4px;
+}
+.subtitle{color:#8A6E4E; font-size:14px; margin:0 0 26px;}
+
+.grid-cards{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:14px;
+  margin-bottom:28px;
+}
+.card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px 20px;
+}
+.card .label{font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:#9A7C55; font-weight:600;}
+.card .value{font-family:'DM Mono',monospace; font-size:24px; margin-top:8px; font-weight:500;}
+.card.in .value{color:var(--green);}
+.card.out .value{color:var(--red);}
+.card.balance .value{color:var(--plum);}
+.card.balance{border-color:var(--plum-soft);}
+
+.panel{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:22px 24px;
+  margin-bottom:22px;
+}
+.panel h2{
+  font-family:'Fraunces',serif;
+  font-size:19px;
+  font-weight:600;
+  margin:0 0 16px;
+}
+.panel h3{
+  font-size:13px;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  color:#9A7C55;
+  margin:0 0 10px;
+  font-weight:600;
+}
+
+.form-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;}
+.field{display:flex; flex-direction:column; gap:5px;}
+.field label{font-size:12px; color:#8A6E4E; font-weight:500;}
+.field input, .field select{
+  font-family:'Sora',sans-serif;
+  font-size:14px;
+  padding:9px 11px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#fff;
+  color:var(--ink);
+  min-width:130px;
+}
+.field input:focus, .field select:focus{outline:2px solid var(--gold); outline-offset:1px;}
+.field.grow{flex:1; min-width:180px;}
+
+button.btn{
+  all:unset;
+  cursor:pointer;
+  background:var(--plum);
+  color:#fff;
+  padding:10px 18px;
+  border-radius:9px;
+  font-size:14px;
+  font-weight:600;
+  transition:background .15s;
+}
+button.btn:hover{background:var(--plum-soft);}
+button.btn.gold{background:var(--gold); color:var(--ink);}
+button.btn.gold:hover{background:#c78f2f;}
+button.btn.ghost{background:transparent; color:var(--red); padding:6px 10px; font-size:13px;}
+button.btn.ghost:hover{background:#fbe9e5;}
+button.btn:disabled{opacity:.6; cursor:default;}
+
+table{width:100%; border-collapse:collapse; font-size:14px;}
+th{
+  text-align:left;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  color:#9A7C55;
+  border-bottom:2px solid var(--line);
+  padding:8px 10px;
+  font-weight:600;
+}
+td{padding:9px 10px; border-bottom:1px solid var(--line);}
+tr:last-child td{border-bottom:none;}
+td.num{font-family:'DM Mono',monospace; text-align:right;}
+td.center{text-align:center;}
+.pill{
+  display:inline-block;
+  font-size:11px;
+  font-weight:600;
+  padding:3px 9px;
+  border-radius:100px;
+}
+.pill.insumo{background:#F3E3C7; color:#8A5A1E;}
+.pill.embalagem{background:#E3E9DD; color:#4C6B3C;}
+.pill.utensilio{background:#E0DCEC; color:#4E3C7A;}
+.pill.geral{background:#F0DEE4; color:#8C3C5A;}
+
+.empty{color:#B49A78; font-size:13px; padding:14px 0; text-align:center;}
+
+.calc-result{
+  background:#F7EEDB;
+  border:1px solid var(--gold);
+  border-radius:12px;
+  padding:16px 20px;
+  margin-top:10px;
+}
+.calc-result .big{
+  font-family:'DM Mono',monospace;
+  font-size:28px;
+  font-weight:500;
+  color:var(--plum);
+}
+.calc-result .small{font-size:12px; color:#8A6E4E; margin-top:4px;}
+
+.help{font-size:12.5px; color:#A98E68; line-height:1.5; margin-top:-6px; margin-bottom:14px;}
+
+.month-bar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:24px;
+  padding:12px 16px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+.month-bar label{font-size:12px; font-weight:600; color:#9A7C55; text-transform:uppercase; letter-spacing:.5px;}
+.month-bar select{
+  font-family:'Sora',sans-serif;
+  font-size:14px;
+  font-weight:600;
+  padding:8px 12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#fff;
+  color:var(--plum);
+}
+.month-bar .hint{font-size:12px; color:#B49A78;}
+
+@media (max-width:900px){
+  .app.visible{flex-direction:column;}
+  .sidebar{width:100%; flex-direction:row; overflow-x:auto; align-items:center;}
+  .nav{flex-direction:row; margin-top:0;}
+  .sidebar-footer{display:none;}
+  .grid-cards{grid-template-columns:repeat(2,1fr);}
+  .main{padding:20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- APP -->
+<div class="app visible" id="app">
+
+  <div class="sidebar">
+    <img src="logo.png" alt="Doce Áurea" class="sidebar-logo">
+    <div class="nav">
+      <button data-view="resumo" class="active"><span class="tag">01</span> Resumo</button>
+      <button data-view="historico"><span class="tag">02</span> Histórico</button>
+      <button data-view="entradas"><span class="tag">03</span> Entradas</button>
+      <button data-view="saidas"><span class="tag">04</span> Saídas</button>
+      <button data-view="parcelas"><span class="tag">05</span> Parcelas mensais</button>
+      <button data-view="custos"><span class="tag">06</span> Custo dos produtos</button>
+      <button data-view="precos"><span class="tag">07</span> Preço com margem</button>
+      <button data-view="minima"><span class="tag">08</span> Margem mínima</button>
+    </div>
+    <div class="sidebar-footer">Doce Áurea · dados salvos no Supabase</div>
+  </div>
+
+  <div class="main">
+
+    <div class="month-bar">
+      <label>Mês de referência</label>
+      <select id="mesGlobal" onchange="onMesGlobalChange()"></select>
+      <span class="hint">Filtra o Resumo, Entradas, Saídas e o cálculo de Margem Mínima.</span>
+    </div>
+
+    <!-- RESUMO -->
+    <div class="view active" id="view-resumo">
+      <h1>Resumo do caixa</h1>
+      <p class="subtitle">Visão do mês selecionado acima.</p>
+      <div class="grid-cards">
+        <div class="card in"><div class="label">Total de entradas</div><div class="value" id="sumEntradas">R$ 0,00</div></div>
+        <div class="card out"><div class="label">Total de saídas</div><div class="value" id="sumSaidas">R$ 0,00</div></div>
+        <div class="card out"><div class="label">Parcelas do mês</div><div class="value" id="sumParcelas">R$ 0,00</div></div>
+        <div class="card balance"><div class="label">Saldo</div><div class="value" id="sumSaldo">R$ 0,00</div></div>
+      </div>
+      <div class="panel">
+        <h2>Saídas por categoria</h2>
+        <table>
+          <thead><tr><th>Categoria</th><th style="text-align:right">Total</th></tr></thead>
+          <tbody id="resumoCategorias"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- HISTORICO -->
+    <div class="view" id="view-historico">
+      <h1>Histórico mensal</h1>
+      <p class="subtitle">Como estava cada mês: entradas, saídas, quantidade vendida e produto mais vendido.</p>
+      <div class="panel">
+        <table>
+          <thead><tr>
+            <th>Mês</th>
+            <th style="text-align:right">Entradas</th>
+            <th style="text-align:right">Saídas</th>
+            <th style="text-align:center">Qtd. vendida</th>
+            <th>Produto mais vendido</th>
+          </tr></thead>
+          <tbody id="tabelaHistorico"></tbody>
+        </table>
+        <div class="empty" id="historicoEmpty">Ainda não há dados suficientes para montar o histórico.</div>
+      </div>
+    </div>
+
+    <!-- ENTRADAS -->
+    <div class="view" id="view-entradas">
+      <h1>O que entrou</h1>
+      <p class="subtitle">Registre vendas (vinculadas a um produto) e demais receitas.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field"><label>Data</label><input type="date" id="entradaData"></div>
+          <div class="field grow"><label>Produto (opcional)</label>
+            <select id="entradaProduto" onchange="onEntradaProdutoChange()">
+              <option value="">— Outra receita (sem produto) —</option>
+            </select>
+          </div>
+          <div class="field"><label>Quantidade</label><input type="number" id="entradaQtd" placeholder="1" oninput="recalcEntradaValor()"></div>
+        </div>
+        <div class="form-row">
+          <div class="field grow"><label>Descrição</label><input type="text" id="entradaDesc" placeholder="Ex: Venda de brigadeiros - encomenda"></div>
+          <div class="field"><label>Valor total (R$)</label><input type="number" step="0.01" id="entradaValor" placeholder="0,00"></div>
+          <button class="btn gold" onclick="addEntrada()">Adicionar</button>
+        </div>
+        <table>
+          <thead><tr><th>Data</th><th>Descrição</th><th style="text-align:center">Qtd.</th><th style="text-align:right">Valor</th><th></th></tr></thead>
+          <tbody id="tabelaEntradas"></tbody>
+        </table>
+        <div class="empty" id="entradasEmpty">Nenhuma entrada registrada ainda.</div>
+      </div>
+    </div>
+
+    <!-- SAIDAS -->
+    <div class="view" id="view-saidas">
+      <h1>O que saiu</h1>
+      <p class="subtitle">Insumo, embalagem, utensílios e gastos gerais — tudo em um só lugar, filtrável por categoria.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field"><label>Data</label><input type="date" id="saidaData"></div>
+          <div class="field"><label>Categoria</label>
+            <select id="saidaCategoria">
+              <option value="insumo">Insumo</option>
+              <option value="embalagem">Embalagem</option>
+              <option value="utensilio">Utensílio</option>
+              <option value="geral">Geral</option>
+            </select>
+          </div>
+          <div class="field grow"><label>Descrição</label><input type="text" id="saidaDesc" placeholder="Ex: Chocolate em barra 1kg"></div>
+          <div class="field"><label>Valor (R$)</label><input type="number" step="0.01" id="saidaValor" placeholder="0,00"></div>
+          <button class="btn gold" onclick="addSaida()">Adicionar</button>
+        </div>
+        <div class="form-row" style="margin-bottom:6px;">
+          <div class="field"><label>Filtrar por categoria</label>
+            <select id="saidaFiltro" onchange="renderSaidas()">
+              <option value="todas">Todas</option>
+              <option value="insumo">Insumo</option>
+              <option value="embalagem">Embalagem</option>
+              <option value="utensilio">Utensílio</option>
+              <option value="geral">Geral</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th style="text-align:right">Valor</th><th></th></tr></thead>
+          <tbody id="tabelaSaidas"></tbody>
+        </table>
+        <div class="empty" id="saidasEmpty">Nenhuma saída registrada ainda.</div>
+      </div>
+    </div>
+
+    <!-- PARCELAS -->
+    <div class="view" id="view-parcelas">
+      <h1>Parcelas mensais</h1>
+      <p class="subtitle">Custos fixos recorrentes: equipamentos, empréstimos, assinaturas etc.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field grow"><label>Descrição</label><input type="text" id="parcelaDesc" placeholder="Ex: Batedeira - 10x"></div>
+          <div class="field"><label>Valor da parcela (R$)</label><input type="number" step="0.01" id="parcelaValor" placeholder="0,00"></div>
+          <div class="field"><label>Total de parcelas</label><input type="number" id="parcelaQtd" placeholder="Ex: 12"></div>
+          <div class="field"><label>Mês de início</label><input type="month" id="parcelaInicio"></div>
+          <button class="btn gold" onclick="addParcela()">Adicionar</button>
+        </div>
+        <table>
+          <thead><tr><th>Descrição</th><th style="text-align:right">Valor/mês</th><th style="text-align:center">Parcelas</th><th style="text-align:center">Início</th><th style="text-align:center">Termina em</th><th></th></tr></thead>
+          <tbody id="tabelaParcelas"></tbody>
+        </table>
+        <div class="empty" id="parcelasEmpty">Nenhuma parcela cadastrada.</div>
+      </div>
+    </div>
+
+    <!-- CUSTOS -->
+    <div class="view" id="view-custos">
+      <h1>Custo dos produtos</h1>
+      <p class="subtitle">Cadastre o custo de produção e a margem desejada de cada produto.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field grow"><label>Produto</label><input type="text" id="custoNome" placeholder="Ex: Caixa de brigadeiro (12 un)"></div>
+          <div class="field"><label>Custo unitário (R$)</label><input type="number" step="0.01" id="custoValor" placeholder="0,00"></div>
+          <div class="field"><label>Margem (%)</label><input type="number" step="0.1" id="custoMargem" placeholder="Ex: 40"></div>
+          <button class="btn gold" onclick="addCusto()">Adicionar</button>
+        </div>
+        <table>
+          <thead><tr><th>Produto</th><th style="text-align:right">Custo</th><th style="text-align:center">Margem</th><th style="text-align:right">Custo + margem</th><th></th></tr></thead>
+          <tbody id="tabelaCustos"></tbody>
+        </table>
+        <div class="empty" id="custosEmpty">Nenhum produto cadastrado.</div>
+      </div>
+    </div>
+
+    <!-- PRECOS COM MARGEM -->
+    <div class="view" id="view-precos">
+      <h1>Preço com margem</h1>
+      <p class="subtitle">Veja o preço sugerido de cada produto já cadastrado, com a margem definida no cadastro.</p>
+      <div class="panel">
+        <div class="form-row">
+          <div class="field grow"><label>Produto</label><select id="precoProduto" onchange="calcPreco()"></select></div>
+        </div>
+        <div class="calc-result" id="precoResultado">
+          <div class="small">Selecione um produto para calcular.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Tabela de preços</h2>
+        <table>
+          <thead><tr><th>Produto</th><th style="text-align:right">Custo</th><th style="text-align:center">Margem</th><th style="text-align:right">Preço sugerido</th></tr></thead>
+          <tbody id="tabelaPrecos"></tbody>
+        </table>
+        <div class="empty" id="precosEmpty">Cadastre produtos em "Custo dos produtos" primeiro.</div>
+      </div>
+    </div>
+
+    <!-- MARGEM MINIMA -->
+    <div class="view" id="view-minima">
+      <h1>Quanto vender para cobrir o mínimo</h1>
+      <p class="subtitle">Com base nos gastos do mês selecionado acima, descubra quantas unidades de cada produto você precisa vender para pagar as contas.</p>
+      <div class="panel">
+        <h3>Gastos do mês selecionado</h3>
+        <p class="help">Somamos automaticamente as saídas (insumo, embalagem, utensílio, geral) e as parcelas ativas nesse mês. Ajuste o valor abaixo se quiser simular um cenário diferente.</p>
+        <div class="form-row">
+          <div class="field"><label>Saídas registradas (automático)</label><input type="text" id="minimaSaidasAuto" disabled></div>
+          <div class="field"><label>Parcelas do mês (automático)</label><input type="text" id="minimaParcelasAuto" disabled></div>
+          <div class="field grow"><label>Total de gastos do mês (R$) — editável</label><input type="number" step="0.01" id="minimaGastos" oninput="minimaGastosEditadoManualmente=true; calcMinima();"></div>
+        </div>
+        <h3 style="margin-top:18px;">Produto</h3>
+        <div class="form-row">
+          <div class="field grow"><label>Produto</label><select id="minimaProduto" onchange="calcMinima()"></select></div>
+        </div>
+        <div class="calc-result" id="minimaResultado">
+          <div class="small">Cadastre produtos em "Custo dos produtos" para calcular.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   CONFIGURAÇÃO DO SUPABASE — troque pelos dados do seu projeto
+   (Supabase > Project Settings > API)
+   ========================================================= */
+const SUPABASE_URL = 'https://SEU-PROJETO.supabase.co';
+const SUPABASE_ANON_KEY = 'SUA-CHAVE-ANON-PUBLICA';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let DATA = { entradas: [], saidas: [], parcelas: [], custos: [] };
+let minimaGastosEditadoManualmente = false;
+let selectedMonth = new Date().toISOString().slice(0,7); // 'YYYY-MM'
+
+loadAll();
+
+/* ===================== CARREGAR / SALVAR ===================== */
+async function loadAll(){
+  const [e, s, p, c] = await Promise.all([
+    sb.from('entradas').select('*').order('data', {ascending:false}),
+    sb.from('saidas').select('*').order('data', {ascending:false}),
+    sb.from('parcelas').select('*').order('created_at', {ascending:true}),
+    sb.from('custos').select('*').order('created_at', {ascending:true}),
+  ]);
+  DATA.entradas = (e.data||[]).map(x=>({id:x.id, data:x.data, desc:x.descricao, valor:Number(x.valor), produtoId:x.produto_id||null, qtd:x.quantidade||null}));
+  DATA.saidas = (s.data||[]).map(x=>({id:x.id, data:x.data, categoria:x.categoria, desc:x.descricao, valor:Number(x.valor)}));
+  DATA.parcelas = (p.data||[]).map(x=>({id:x.id, desc:x.descricao, valor:Number(x.valor), qtd:x.qtd, inicio:(x.data_inicio||'').slice(0,7)}));
+  DATA.custos = (c.data||[]).map(x=>({id:x.id, nome:x.nome, valor:Number(x.valor), margem:Number(x.margem)}));
+  renderMesGlobal();
+  renderAll();
+}
+
+function fmt(n){
+  return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function currentMonthISO(){ return new Date().toISOString().slice(0,7); }
+
+/* ===================== MÊS GLOBAL ===================== */
+function addMonths(mesISO, n){
+  const [y,m] = mesISO.split('-').map(Number);
+  const d = new Date(y, m-1+n, 1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+function mesLabel(mesISO){
+  const [y,m] = mesISO.split('-');
+  const nomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  return nomes[Number(m)-1]+'/'+y;
+}
+function parcelaAtivaNoMes(p, mesISO){
+  if(!p.inicio || !p.qtd) return false;
+  const fim = addMonths(p.inicio, p.qtd-1);
+  return mesISO >= p.inicio && mesISO <= fim;
+}
+function coletarMesesConhecidos(){
+  const set = new Set();
+  set.add(currentMonthISO());
+  DATA.entradas.forEach(e=> set.add(e.data.slice(0,7)));
+  DATA.saidas.forEach(s=> set.add(s.data.slice(0,7)));
+  DATA.parcelas.forEach(p=>{
+    if(p.inicio && p.qtd){
+      for(let i=0;i<p.qtd;i++) set.add(addMonths(p.inicio, i));
+    }
+  });
+  return [...set].sort();
+}
+function renderMesGlobal(){
+  const sel = document.getElementById('mesGlobal');
+  const meses = coletarMesesConhecidos();
+  if(!meses.includes(selectedMonth)) meses.push(selectedMonth);
+  meses.sort();
+  sel.innerHTML = meses.map(m=>`<option value="${m}">${mesLabel(m)}</option>`).join('');
+  sel.value = selectedMonth;
+}
+function onMesGlobalChange(){
+  selectedMonth = document.getElementById('mesGlobal').value;
+  minimaGastosEditadoManualmente = false;
+  renderAll();
+}
+
+/* NAV */
+document.querySelectorAll('.nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view==='precos') calcPreco();
+    if(btn.dataset.view==='minima') calcMinima();
+    if(btn.dataset.view==='historico') renderHistorico();
+  });
+});
+
+/* ENTRADAS */
+function renderEntradaProdutoSelect(){
+  const sel = document.getElementById('entradaProduto');
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">— Outra receita (sem produto) —</option>' +
+    DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  if(atual) sel.value = atual;
+}
+function precoComMargem(produto){
+  const margem = produto.margem||0;
+  return produto.valor / (1 - margem/100);
+}
+function onEntradaProdutoChange(){
+  const sel = document.getElementById('entradaProduto');
+  const produto = DATA.custos.find(c=>c.id===sel.value);
+  if(produto){
+    document.getElementById('entradaDesc').value = produto.nome;
+    if(!document.getElementById('entradaQtd').value) document.getElementById('entradaQtd').value = 1;
+  }
+  recalcEntradaValor();
+}
+function recalcEntradaValor(){
+  const sel = document.getElementById('entradaProduto');
+  const produto = DATA.custos.find(c=>c.id===sel.value);
+  if(!produto) return;
+  const qtd = parseFloat(document.getElementById('entradaQtd').value) || 1;
+  document.getElementById('entradaValor').value = (precoComMargem(produto) * qtd).toFixed(2);
+}
+async function addEntrada(){
+  const data = document.getElementById('entradaData').value || todayISO();
+  const descricao = document.getElementById('entradaDesc').value.trim();
+  const valor = parseFloat(document.getElementById('entradaValor').value);
+  const produtoId = document.getElementById('entradaProduto').value || null;
+  const qtd = parseInt(document.getElementById('entradaQtd').value) || null;
+  if(!descricao || isNaN(valor)) return;
+  const { error } = await sb.from('entradas').insert({ data, descricao, valor, produto_id: produtoId, quantidade: qtd });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('entradaDesc').value='';
+  document.getElementById('entradaValor').value='';
+  document.getElementById('entradaQtd').value='';
+  document.getElementById('entradaProduto').value='';
+  await loadAll();
+}
+async function delEntrada(id){
+  await sb.from('entradas').delete().eq('id', id);
+  await loadAll();
+}
+function entradasDoMes(){ return DATA.entradas.filter(e=> e.data.slice(0,7)===selectedMonth); }
+function renderEntradas(){
+  const tbody = document.getElementById('tabelaEntradas');
+  const list = entradasDoMes();
+  tbody.innerHTML = list.map(e=>`<tr>
+    <td>${fmtDate(e.data)}</td><td>${escapeHtml(e.desc)}</td><td class="center">${e.qtd||'—'}</td><td class="num">${fmt(e.valor)}</td>
+    <td class="center"><button class="btn ghost" onclick="delEntrada('${e.id}')">Excluir</button></td></tr>`).join('');
+  document.getElementById('entradasEmpty').style.display = list.length? 'none':'block';
+}
+
+/* SAIDAS */
+async function addSaida(){
+  const data = document.getElementById('saidaData').value || todayISO();
+  const categoria = document.getElementById('saidaCategoria').value;
+  const descricao = document.getElementById('saidaDesc').value.trim();
+  const valor = parseFloat(document.getElementById('saidaValor').value);
+  if(!descricao || isNaN(valor)) return;
+  const { error } = await sb.from('saidas').insert({ data, categoria, descricao, valor });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('saidaDesc').value='';
+  document.getElementById('saidaValor').value='';
+  await loadAll();
+}
+async function delSaida(id){
+  await sb.from('saidas').delete().eq('id', id);
+  await loadAll();
+}
+function saidasDoMes(){ return DATA.saidas.filter(s=> s.data.slice(0,7)===selectedMonth); }
+function renderSaidas(){
+  const filtro = document.getElementById('saidaFiltro').value;
+  const tbody = document.getElementById('tabelaSaidas');
+  let list = saidasDoMes();
+  if(filtro!=='todas') list = list.filter(s=>s.categoria===filtro);
+  tbody.innerHTML = list.map(s=>`<tr>
+    <td>${fmtDate(s.data)}</td>
+    <td><span class="pill ${s.categoria}">${labelCat(s.categoria)}</span></td>
+    <td>${escapeHtml(s.desc)}</td><td class="num">${fmt(s.valor)}</td>
+    <td class="center"><button class="btn ghost" onclick="delSaida('${s.id}')">Excluir</button></td></tr>`).join('');
+  document.getElementById('saidasEmpty').style.display = list.length? 'none':'block';
+}
+function labelCat(c){ return {insumo:'Insumo', embalagem:'Embalagem', utensilio:'Utensílio', geral:'Geral'}[c] || c; }
+
+/* PARCELAS */
+async function addParcela(){
+  const descricao = document.getElementById('parcelaDesc').value.trim();
+  const valor = parseFloat(document.getElementById('parcelaValor').value);
+  const qtd = parseInt(document.getElementById('parcelaQtd').value);
+  const inicio = document.getElementById('parcelaInicio').value || currentMonthISO();
+  if(!descricao || isNaN(valor) || isNaN(qtd)) return;
+  const { error } = await sb.from('parcelas').insert({ descricao, valor, qtd, data_inicio: inicio+'-01' });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('parcelaDesc').value='';
+  document.getElementById('parcelaValor').value='';
+  document.getElementById('parcelaQtd').value='';
+  document.getElementById('parcelaInicio').value='';
+  await loadAll();
+}
+async function delParcela(id){
+  await sb.from('parcelas').delete().eq('id', id);
+  await loadAll();
+}
+function renderParcelas(){
+  const tbody = document.getElementById('tabelaParcelas');
+  tbody.innerHTML = DATA.parcelas.map(p=>{
+    const fim = (p.inicio && p.qtd) ? addMonths(p.inicio, p.qtd-1) : null;
+    return `<tr>
+    <td>${escapeHtml(p.desc)}</td><td class="num">${fmt(p.valor)}</td><td class="center">${p.qtd}x</td>
+    <td class="center">${p.inicio? mesLabel(p.inicio):'—'}</td>
+    <td class="center">${fim? mesLabel(fim):'—'}</td>
+    <td class="center"><button class="btn ghost" onclick="delParcela('${p.id}')">Excluir</button></td></tr>`;
+  }).join('');
+  document.getElementById('parcelasEmpty').style.display = DATA.parcelas.length? 'none':'block';
+}
+function totalParcelasMes(mesISO){
+  mesISO = mesISO || selectedMonth;
+  return DATA.parcelas.filter(p=>parcelaAtivaNoMes(p, mesISO)).reduce((s,p)=> s + p.valor, 0);
+}
+
+/* CUSTOS */
+async function addCusto(){
+  const nome = document.getElementById('custoNome').value.trim();
+  const valor = parseFloat(document.getElementById('custoValor').value);
+  const margem = parseFloat(document.getElementById('custoMargem').value);
+  if(!nome || isNaN(valor) || isNaN(margem)) return;
+  const { error } = await sb.from('custos').insert({ nome, valor, margem });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  document.getElementById('custoNome').value='';
+  document.getElementById('custoValor').value='';
+  document.getElementById('custoMargem').value='';
+  await loadAll();
+}
+async function delCusto(id){
+  await sb.from('custos').delete().eq('id', id);
+  await loadAll();
+}
+function renderCustos(){
+  const tbody = document.getElementById('tabelaCustos');
+  tbody.innerHTML = DATA.custos.map(c=>{
+    const margem = c.margem||0;
+    const precoFinal = c.valor / (1 - margem/100);
+    return `<tr>
+    <td>${escapeHtml(c.nome)}</td><td class="num">${fmt(c.valor)}</td><td class="center">${margem}%</td><td class="num">${fmt(precoFinal)}</td>
+    <td class="center"><button class="btn ghost" onclick="delCusto('${c.id}')">Excluir</button></td></tr>`;
+  }).join('');
+  document.getElementById('custosEmpty').style.display = DATA.custos.length? 'none':'block';
+}
+
+/* PRECOS COM MARGEM */
+function renderPrecosSelect(){
+  const sel = document.getElementById('precoProduto');
+  const atual = sel.value;
+  sel.innerHTML = DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  if(atual) sel.value = atual;
+  calcPreco();
+  renderTabelaPrecos();
+}
+function calcPreco(){
+  const sel = document.getElementById('precoProduto');
+  const div = document.getElementById('precoResultado');
+  const c = DATA.custos.find(c=>c.id===sel.value);
+  if(!c){ div.innerHTML = '<div class="small">Selecione um produto para calcular.</div>'; return; }
+  const margem = c.margem||0;
+  const preco = c.valor / (1 - margem/100);
+  div.innerHTML = `<div class="big">${fmt(preco)}</div>
+    <div class="small">Custo: ${fmt(c.valor)} · Margem: ${margem}% · Lucro por unidade: ${fmt(preco-c.valor)}</div>`;
+}
+function renderTabelaPrecos(){
+  const tbody = document.getElementById('tabelaPrecos');
+  tbody.innerHTML = DATA.custos.map(c=>{
+    const margem = c.margem||0;
+    const preco = c.valor/(1-margem/100);
+    return `<tr><td>${escapeHtml(c.nome)}</td><td class="num">${fmt(c.valor)}</td><td class="center">${margem}%</td><td class="num">${fmt(preco)}</td></tr>`;
+  }).join('');
+  document.getElementById('precosEmpty').style.display = DATA.custos.length? 'none':'block';
+}
+
+/* MARGEM MINIMA */
+function totalSaidasRegistradas(){ return saidasDoMes().reduce((s,e)=>s+e.valor,0); }
+
+function renderMinimaProdutoSelect(){
+  const sel = document.getElementById('minimaProduto');
+  const atual = sel.value;
+  sel.innerHTML = DATA.custos.map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  if(atual) sel.value = atual;
+}
+
+function calcMinima(){
+  const saidasReg = totalSaidasRegistradas();
+  const parcelasReg = totalParcelasMes();
+  document.getElementById('minimaSaidasAuto').value = fmt(saidasReg);
+  document.getElementById('minimaParcelasAuto').value = fmt(parcelasReg);
+
+  const campoGastos = document.getElementById('minimaGastos');
+  if(!minimaGastosEditadoManualmente){
+    campoGastos.value = (saidasReg + parcelasReg).toFixed(2);
+  }
+  const gastosTotais = parseFloat(campoGastos.value) || 0;
+
+  const sel = document.getElementById('minimaProduto');
+  const produto = DATA.custos.find(c=>c.id===sel.value);
+  const div = document.getElementById('minimaResultado');
+
+  if(!produto){
+    div.innerHTML = '<div class="small">Cadastre produtos em "Custo dos produtos" para calcular.</div>';
+    return;
+  }
+
+  const margem = produto.margem || 0;
+  const preco = produto.valor / (1 - margem/100);
+  const lucroUnidade = preco - produto.valor;
+
+  if(lucroUnidade <= 0 || gastosTotais<=0){
+    div.innerHTML = '<div class="small">Ajuste a margem do produto (em "Custo dos produtos") ou o valor de gastos para calcular.</div>';
+    return;
+  }
+
+  const unidadesNecessarias = Math.ceil(gastosTotais / lucroUnidade);
+  const faturamentoNecessario = unidadesNecessarias * preco;
+
+  div.innerHTML = `<div class="big">${unidadesNecessarias} un. de ${escapeHtml(produto.nome)}</div>
+    <div class="small">Preço de venda (custo ${fmt(produto.valor)} + margem ${margem}%): ${fmt(preco)} ·
+    Lucro por unidade: ${fmt(lucroUnidade)} · Gastos a cobrir: ${fmt(gastosTotais)} ·
+    Faturamento equivalente: ${fmt(faturamentoNecessario)}</div>`;
+}
+
+/* RESUMO */
+function renderResumo(){
+  const listaEntradas = entradasDoMes();
+  const listaSaidas = saidasDoMes();
+  const totalEntradas = listaEntradas.reduce((s,e)=>s+e.valor,0);
+  const totalSaidas = listaSaidas.reduce((s,e)=>s+e.valor,0);
+  const totalParcelas = totalParcelasMes();
+  const saldo = totalEntradas - totalSaidas - totalParcelas;
+  document.getElementById('sumEntradas').textContent = fmt(totalEntradas);
+  document.getElementById('sumSaidas').textContent = fmt(totalSaidas);
+  document.getElementById('sumParcelas').textContent = fmt(totalParcelas);
+  document.getElementById('sumSaldo').textContent = fmt(saldo);
+
+  const cats = ['insumo','embalagem','utensilio','geral'];
+  const rows = cats.map(cat=>{
+    const total = listaSaidas.filter(s=>s.categoria===cat).reduce((s,e)=>s+e.valor,0);
+    return `<tr><td><span class="pill ${cat}">${labelCat(cat)}</span></td><td class="num">${fmt(total)}</td></tr>`;
+  }).join('');
+  document.getElementById('resumoCategorias').innerHTML = rows + `<tr><td><strong>Parcelas mensais</strong></td><td class="num"><strong>${fmt(totalParcelas)}</strong></td></tr>`;
+  calcMinima();
+}
+
+/* HISTORICO */
+function renderHistorico(){
+  const meses = coletarMesesConhecidos().filter(m => m <= currentMonthISO()).sort().reverse();
+  const tbody = document.getElementById('tabelaHistorico');
+  const linhas = meses.map(mes=>{
+    const entradasMes = DATA.entradas.filter(e=> e.data.slice(0,7)===mes);
+    const saidasMes = DATA.saidas.filter(s=> s.data.slice(0,7)===mes);
+    const totalEntradas = entradasMes.reduce((s,e)=>s+e.valor,0);
+    const totalSaidas = saidasMes.reduce((s,e)=>s+e.valor,0) + totalParcelasMes(mes);
+
+    const vendas = entradasMes.filter(e=>e.produtoId && e.qtd);
+    const qtdVendida = vendas.reduce((s,e)=>s+e.qtd,0);
+    const porProduto = {};
+    vendas.forEach(e=>{ porProduto[e.produtoId] = (porProduto[e.produtoId]||0) + e.qtd; });
+    let produtoTop = '—';
+    let maxQtd = 0;
+    Object.keys(porProduto).forEach(pid=>{
+      if(porProduto[pid] > maxQtd){ maxQtd = porProduto[pid]; produtoTop = pid; }
+    });
+    if(produtoTop !== '—'){
+      const prod = DATA.custos.find(c=>c.id===produtoTop);
+      produtoTop = prod ? `${prod.nome} (${maxQtd} un.)` : '—';
+    }
+
+    return `<tr>
+      <td><strong>${mesLabel(mes)}</strong></td>
+      <td class="num">${fmt(totalEntradas)}</td>
+      <td class="num">${fmt(totalSaidas)}</td>
+      <td class="center">${qtdVendida || '—'}</td>
+      <td>${escapeHtml(produtoTop)}</td>
+    </tr>`;
+  }).join('');
+  tbody.innerHTML = linhas;
+  document.getElementById('historicoEmpty').style.display = meses.length? 'none':'block';
+}
+
+function fmtDate(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderAll(){
+  renderEntradaProdutoSelect();
+  renderEntradas();
+  renderSaidas();
+  renderParcelas();
+  renderCustos();
+  renderPrecosSelect();
+  renderMinimaProdutoSelect();
+  renderResumo();
+  calcMinima();
+  if(document.getElementById('view-historico').classList.contains('active')) renderHistorico();
+}
+</script>
+</body>
+</html>
