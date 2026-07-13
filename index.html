@@ -89,6 +89,10 @@ body{
   display:flex;
   flex-direction:column;
   gap:4px;
+  position:sticky;
+  top:0;
+  height:100vh;
+  overflow-y:auto;
 }
 .sidebar-logo{
   width:100%;
@@ -394,6 +398,17 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
 }
 .tag-margem.ok{background:#DCEEE0; color:var(--green);}
 .tag-margem.baixa{background:#F7DEDA; color:var(--red);}
+
+.receita-card-fechado{cursor:pointer; transition:background .15s;}
+.receita-card-fechado:hover{background:#FBF3E6;}
+.chevron-toggle{
+  font-size:16px;
+  color:#9A7C55;
+  transition:transform .15s;
+  flex-shrink:0;
+}
+.chevron-toggle.open{transform:rotate(90deg);}
+.receita-card-fechado .chevron-toggle{transform:rotate(0deg);}
 
 @media (max-width:900px){
   .app.visible{flex-direction:column;}
@@ -753,6 +768,11 @@ button.btn.small{padding:6px 12px; font-size:12.5px;}
           <div class="field"><label>Alíquota de custeio (%)</label><input type="number" step="0.1" id="novoProdRecAliquota" placeholder="Auto (Gastos Fixos)"></div>
           <div class="field"><label>Margem de lucro (%)</label><input type="number" step="0.1" id="novoProdRecMargem" placeholder="Ex: 30"></div>
           <button class="btn gold" onclick="addProdutoReceita()">Criar produto</button>
+        </div>
+      </div>
+      <div class="panel" style="padding-bottom:14px;">
+        <div class="form-row" style="margin-bottom:0;">
+          <div class="field grow"><label>Buscar produto por nome</label><input type="text" id="buscaProdutoReceita" placeholder="Digite para filtrar..." oninput="renderProdutosReceita()"></div>
         </div>
       </div>
       <div id="listaProdutosReceita"></div>
@@ -1637,16 +1657,42 @@ async function delLinhaProduto(id){
   await sb.from('produto_linhas').delete().eq('id', id);
   await loadAll();
 }
+let produtosAbertos = new Set();
+function toggleProdutoAberto(id){
+  if(produtosAbertos.has(id)) produtosAbertos.delete(id); else produtosAbertos.add(id);
+  renderProdutosReceita();
+}
 function renderProdutosReceita(){
   const container = document.getElementById('listaProdutosReceita');
+  const busca = (document.getElementById('buscaProdutoReceita').value || '').toLowerCase().trim();
+  const listaFiltrada = DATA.produtosReceita.filter(p=> p.nome.toLowerCase().includes(busca));
   if(!DATA.produtosReceita.length){
     container.innerHTML = '<div class="empty">Nenhum produto cadastrado ainda.</div>';
+    return;
+  }
+  if(!listaFiltrada.length){
+    container.innerHTML = '<div class="empty">Nenhum produto encontrado com esse nome.</div>';
     return;
   }
   const optsMassas = receitasPorTipo('massa').map(r=>`<option value="receita:${r.id}">${escapeHtml(r.nome)} (massa · g)</option>`).join('');
   const optsRecheios = receitasPorTipo('recheio').map(r=>`<option value="receita:${r.id}">${escapeHtml(r.nome)} (recheio · g)</option>`).join('');
   const optsItens = DATA.itens.map(i=>`<option value="item:${i.id}">${escapeHtml(i.nome)} (${labelCategoriaItem(i.categoria)})</option>`).join('');
-  container.innerHTML = DATA.produtosReceita.map(p=>{
+  container.innerHTML = listaFiltrada.map(p=>{
+    const aberto = produtosAbertos.has(p.id);
+    const calc = calcularProduto(p);
+
+    if(!aberto){
+      return `<div class="receita-card receita-card-fechado" onclick="toggleProdutoAberto('${p.id}')">
+        <div class="receita-header" style="margin-bottom:0; cursor:pointer;">
+          <div>
+            <div class="receita-titulo">${escapeHtml(p.nome)}</div>
+            <div class="receita-meta">${escapeHtml(p.classificacao||'—')} · Preço sugerido: ${fmt(calc.precoVendaSugerido)}</div>
+          </div>
+          <span class="chevron-toggle">▸</span>
+        </div>
+      </div>`;
+    }
+
     const linhas = linhasDoProduto(p.id);
     const linhasHtml = linhas.map(pl=>{
       let nome='(removido)', categoria='outros', unidade='—';
@@ -1666,24 +1712,23 @@ function renderProdutosReceita(){
         <td class="center">${unidade}</td>
         <td class="num">${fmt(custoUnit)}</td>
         <td class="num">${fmt(custoTotal)}</td>
-        <td class="center"><button class="btn ghost small" onclick="delLinhaProduto('${pl.id}')">Excluir</button></td>
+        <td class="center"><button class="btn ghost small" onclick="event.stopPropagation(); delLinhaProduto('${pl.id}')">Excluir</button></td>
       </tr>`;
     }).join('') || '<tr><td colspan="7" class="empty">Nenhum item adicionado ainda.</td></tr>';
 
-    const calc = calcularProduto(p);
     return `<div class="receita-card">
-      <div class="receita-header">
+      <div class="receita-header" style="cursor:pointer;" onclick="toggleProdutoAberto('${p.id}')">
         <div>
           <div class="receita-titulo">${escapeHtml(p.nome)}</div>
           <div class="receita-meta">${escapeHtml(p.classificacao||'—')} · Rendimento: ${p.rendimento} ${escapeHtml(p.unidRend)} · Peso total: ${p.peso}g · Atualizado em ${p.atualizado? fmtDate(p.atualizado):'—'}</div>
         </div>
-        <button class="btn ghost small" onclick="delProdutoReceita('${p.id}')">Excluir produto</button>
+        <span class="chevron-toggle open">▸</span>
       </div>
       <table>
         <thead><tr><th>Item</th><th>Categoria</th><th style="text-align:right">Qtd.</th><th>Un.</th><th style="text-align:right">Custo Unit.</th><th style="text-align:right">Custo Total</th><th></th></tr></thead>
         <tbody>${linhasHtml}</tbody>
       </table>
-      <div class="form-row" style="margin-top:12px; margin-bottom:0;">
+      <div class="form-row" style="margin-top:12px; margin-bottom:0;" onclick="event.stopPropagation()">
         <div class="field grow"><label>Adicionar massa, recheio ou item</label>
           <select class="edit-input" id="prodLinhaSel-${p.id}">
             <option value="">— Selecione —</option>
@@ -1695,7 +1740,7 @@ function renderProdutosReceita(){
         <div class="field"><label>Quantidade</label><input type="number" step="0.01" class="edit-input" id="prodLinhaQtd-${p.id}" style="max-width:100px"></div>
         <button class="btn gold small" onclick="addLinhaProduto('${p.id}')">Adicionar</button>
       </div>
-      <div class="receita-total">
+      <div class="receita-total" onclick="event.stopPropagation()">
         <div class="receita-preco-linha"><span>Custo Direto de Fabricação</span><strong>${fmt(calc.custoDireto)}</strong></div>
         <div class="receita-preco-linha"><span>Custo de Fabricação (com alíquota de ${p.aliquota}%)</span><strong>${fmt(calc.custoFabricacao)}</strong></div>
         <div class="receita-preco-linha"><span>Preço de Venda Sugerido (margem ${p.margem}%)</span><strong>${fmt(calc.precoVendaSugerido)}</strong></div>
@@ -1703,6 +1748,9 @@ function renderProdutosReceita(){
         <div class="receita-preco-linha"><span>Preço de venda por Kg</span><strong>${fmt(calc.precoPorKg)}</strong></div>
         <div class="receita-preco-linha"><span>Margem de contribuição (lucro)</span><strong>${fmt(calc.contribuicao)}</strong></div>
         <div class="receita-preco-linha"><span>Margem de lucro bruta</span><strong>${calc.margemBruta.toFixed(1)}%</strong></div>
+        <div class="receita-preco-linha" onclick="event.stopPropagation()" style="margin-top:8px;">
+          <button class="btn ghost small" onclick="delProdutoReceita('${p.id}')">Excluir produto</button>
+        </div>
       </div>
     </div>`;
   }).join('');
